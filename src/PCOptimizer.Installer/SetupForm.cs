@@ -362,7 +362,7 @@ namespace PCOptimizer.Installer
             try
             {
                 Assembly asm = Assembly.GetExecutingAssembly();
-                using (Stream s = asm.GetManifestResourceStream("PCOptimizer.Installer.Payload.LICENSE-EULA.txt"))
+                using (Stream s = asm.GetManifestResourceStream("PCOptimizer.Installer.Payload.LICENSE.txt"))
                 {
                     if (s != null)
                     {
@@ -374,7 +374,7 @@ namespace PCOptimizer.Installer
             {
                 // Fallback below.
             }
-            return "PC Optimizer Personal Edition License Agreement.";
+            return "MIT License - Copyright (c) 2026 Nikhil Dhawan (DevSparks India).";
         }
 
         private static Button CreateButton(string text, Color back, Color fore, Point location, int width)

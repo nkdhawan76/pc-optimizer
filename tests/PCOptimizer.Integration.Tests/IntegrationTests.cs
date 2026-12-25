@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using PCOptimizer.Core.Models;
 using PCOptimizer.Core.Services;
-using PCOptimizer.Infrastructure.Licensing;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
@@ -97,62 +96,6 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] GitHubReleaseUpdateService_EnforcesTrustedHttpsUrls");
 
-                DpapiDeviceIdentityProvider devProvider = new DpapiDeviceIdentityProvider(Path.Combine(tempRoot, "license", "device.dat"));
-                string dev1 = devProvider.GetOrCreateDeviceId();
-                string dev2 = devProvider.GetOrCreateDeviceId();
-                if (string.IsNullOrEmpty(dev1) || dev1 != dev2)
-                {
-                    Console.WriteLine("  [FAIL] DpapiDeviceIdentityProvider did not persist stable device ID.");
-                    return 1;
-                }
-                Console.WriteLine("  [PASS] DpapiDeviceIdentityProvider_PersistsStableId");
-
-                DpapiLicenseTokenStore tokenStore = new DpapiLicenseTokenStore(Path.Combine(tempRoot, "license", "entitlement.dat"));
-                HttpLicenseService licenseService = new HttpLicenseService("https://licensing.pcoptimizer.local", devProvider, tokenStore, logger, 7);
-                LicenseEntitlement freeEnt = licenseService.GetCurrentEntitlement();
-                if (freeEnt.Edition != "Free" || freeEnt.Status != LicenseStatus.Free)
-                {
-                    Console.WriteLine("  [FAIL] Default unactivated state should be Free.");
-                    return 1;
-                }
-
-                tokenStore.SaveEntitlement(new LicenseEntitlement
-                {
-                    Edition = "Pro",
-                    LicenseType = LicenseType.ProYearly,
-                    Status = LicenseStatus.Active,
-                    ActivatedAtUtc = DateTime.UtcNow.AddDays(-1),
-                    LastVerifiedUtc = DateTime.UtcNow.AddDays(-2),
-                    OfflineGraceDays = 7,
-                    SignedToken = "signed-header.signed-payload"
-                });
-
-                LicenseEntitlement proCached = licenseService.GetCurrentEntitlement();
-                if (!proCached.IsProActive)
-                {
-                    Console.WriteLine("  [FAIL] Valid cached Pro token within grace period should remain active.");
-                    return 1;
-                }
-
-                tokenStore.SaveEntitlement(new LicenseEntitlement
-                {
-                    Edition = "Pro",
-                    LicenseType = LicenseType.ProMonthly,
-                    Status = LicenseStatus.Active,
-                    ActivatedAtUtc = DateTime.UtcNow.AddDays(-15),
-                    LastVerifiedUtc = DateTime.UtcNow.AddDays(-10),
-                    OfflineGraceDays = 7,
-                    SignedToken = "signed-header.signed-payload"
-                });
-
-                LicenseEntitlement graceExpired = licenseService.GetCurrentEntitlement();
-                if (graceExpired.IsProActive || graceExpired.Edition != "Free")
-                {
-                    Console.WriteLine("  [FAIL] Expired offline grace period should revert to Free edition.");
-                    return 1;
-                }
-                Console.WriteLine("  [PASS] HttpLicenseService_HandlesFreeAndOfflineGracePolicy");
-
                 // Phase 2: Isolated JunkCleanerService scan + locked-file handling + clean + HealthCheckService
                 string isolatedJunkDir = Path.Combine(tempRoot, "junk-sandbox");
                 Directory.CreateDirectory(isolatedJunkDir);
@@ -244,30 +187,7 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] SystemToolsService_ListsAppsAndNetworkAdapters");
 
-                DpapiAccountSessionStore sessionStore = new DpapiAccountSessionStore(Path.Combine(tempRoot, "license", "session.dat"));
-                sessionStore.SaveSession(new AccountSessionState
-                {
-                    IsSignedIn = true,
-                    AccessToken = "test-access",
-                    RefreshToken = "test-refresh",
-                    RememberMe = true,
-                    User = new UserAccountProfile { Id = "u1", FullName = "Test User", Email = "test@example.com", Role = "user" }
-                });
-                AccountSessionState loadedSess = sessionStore.LoadSession();
-                if (!loadedSess.IsSignedIn || loadedSess.User == null || loadedSess.User.Email != "test@example.com")
-                {
-                    Console.WriteLine("  [FAIL] DpapiAccountSessionStore round-trip failed.");
-                    return 1;
-                }
-                sessionStore.ClearSession();
-                if (sessionStore.LoadSession().IsSignedIn)
-                {
-                    Console.WriteLine("  [FAIL] DpapiAccountSessionStore clear failed.");
-                    return 1;
-                }
-                Console.WriteLine("  [PASS] DpapiAccountSessionStore_RoundTripAndClear");
-
-                Console.WriteLine("Summary: 13 passed, 0 failed.");
+                Console.WriteLine("Summary: 10 passed, 0 failed.");
                 return 0;
             }
             finally

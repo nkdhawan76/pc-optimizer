@@ -83,12 +83,10 @@
     <Compile Include="Controls\SidebarButton.cs" />
     <Compile Include="Controls\ThemePalette.cs" />
     <Compile Include="Controls\VectorIcons.cs" />
-    <Compile Include="Forms\AccountControl.cs" />
     <Compile Include="Forms\CleanerForm.cs" />
     <Compile Include="Forms\DashboardForm.cs" />
     <Compile Include="Forms\DiskAnalyzerForm.cs" />
     <Compile Include="Forms\HealthCheckForm.cs" />
-    <Compile Include="Forms\LicenseControl.cs" />
     <Compile Include="Forms\MainForm.cs" />
     <Compile Include="Forms\PlaceholderModuleControl.cs" />
     <Compile Include="Forms\RamOptimizerForm.cs" />
