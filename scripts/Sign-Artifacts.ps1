@@ -9,7 +9,7 @@ param(
     [string[]]$Files,
 
     [string]$PfxPath = $env:SIGNING_PFX_PATH,
-    [string]$PfxPassword = $env:SIGNING_CERT_PASSWORD,
+    [SecureString]$PfxPassword,
     [string]$CertThumbprint = $env:SIGNING_CERT_THUMBPRINT,
     [string]$TimestampUrl = $(if ($env:TIMESTAMP_URL) { $env:TIMESTAMP_URL } else { "http://timestamp.digicert.com" }),
     [string]$Description = "PC Optimizer"
@@ -47,8 +47,21 @@ foreach ($file in $Files) {
     }
     elseif ($PfxPath) {
         $signArgs += @("/f", $PfxPath)
-        if ($PfxPassword) {
-            $signArgs += @("/p", $PfxPassword)
+        $bstr = [IntPtr]::Zero
+        $plainSecret = $env:SIGNING_CERT_PASSWORD
+        try {
+            if ($PfxPassword) {
+                $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($PfxPassword)
+                $plainSecret = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+            }
+            if ($plainSecret) {
+                $signArgs += @("/p", $plainSecret)
+            }
+        }
+        finally {
+            if ($bstr -ne [IntPtr]::Zero) {
+                [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
         }
     }
     else {
