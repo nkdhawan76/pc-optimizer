@@ -13,6 +13,7 @@ namespace PCOptimizer.UI.Forms
     {
         private readonly IAppLogger _logger;
         private readonly DashboardForm _dashboardView;
+        private readonly RamOptimizerForm _ramView;
         private readonly Panel _sidebar;
         private readonly Panel _contentHost;
         private readonly Button _btnToggleSidebar;
@@ -33,6 +34,11 @@ namespace PCOptimizer.UI.Forms
             IDashboardService dashboardService,
             IHealthCheckService healthCheckService,
             IJunkCleanerService junkCleanerService,
+            IRamOptimizerService ramOptimizerService,
+            IStartupManagerService startupManagerService,
+            IDiskAnalyzerService diskAnalyzerService,
+            IDiskMonitorService diskMonitorService,
+            ISystemToolsService systemToolsService,
             IUpdateService updateService,
             ILicenseService licenseService,
             IAppLogger logger)
@@ -40,12 +46,18 @@ namespace PCOptimizer.UI.Forms
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
             if (healthCheckService == null) throw new ArgumentNullException("healthCheckService");
             if (junkCleanerService == null) throw new ArgumentNullException("junkCleanerService");
+            if (ramOptimizerService == null) throw new ArgumentNullException("ramOptimizerService");
+            if (startupManagerService == null) throw new ArgumentNullException("startupManagerService");
+            if (diskAnalyzerService == null) throw new ArgumentNullException("diskAnalyzerService");
+            if (diskMonitorService == null) throw new ArgumentNullException("diskMonitorService");
+            if (systemToolsService == null) throw new ArgumentNullException("systemToolsService");
             if (updateService == null) throw new ArgumentNullException("updateService");
             if (licenseService == null) throw new ArgumentNullException("licenseService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
             _dashboardView = new DashboardForm(dashboardService, logger, NavigateToModule);
+            _ramView = new RamOptimizerForm(ramOptimizerService, logger);
             _sidebarToolTip = new ToolTip();
 
             Text = "PC Optimizer";
@@ -211,30 +223,9 @@ namespace PCOptimizer.UI.Forms
             // Views
             Control settingsView = new SettingsControl(_logger, updateService);
             Control licenseView = new LicenseControl(licenseService, _logger);
-            Control toolsView = new PlaceholderModuleControl(
-                AppIconKind.Tools,
-                "System Tools",
-                "PHASE 4",
-                "Diagnostics, installed applications, running processes, network adapters, and Windows system integrity utilities.",
-                new[] { "Power plan & performance diagnostics", "Network adapter & DNS cache tools", "Installed applications & running processes" });
-            Control diskView = new PlaceholderModuleControl(
-                AppIconKind.Disk,
-                "Disk Analyzer",
-                "PHASE 4",
-                "Visual storage breakdown, folder-wise space usage, large file finder, and content-hash duplicate detection.",
-                new[] { "Folder-wise storage usage breakdown", "Large & old file discovery", "SHA-256 duplicate file finder (no auto-delete)" });
-            Control startupView = new PlaceholderModuleControl(
-                AppIconKind.Startup,
-                "Startup Manager",
-                "PHASE 3",
-                "Inspect Windows startup entries, scheduled tasks, and publisher info with reversible enable/disable controls.",
-                new[] { "Registry & Startup folder discovery", "Publisher & impact inspection", "Reversible enable/disable with confirmation" });
-            Control ramView = new PlaceholderModuleControl(
-                AppIconKind.Ram,
-                "RAM Optimizer",
-                "PHASE 3",
-                "Monitor physical, cached, and per-process memory usage with optional standby-list purge when justified.",
-                new[] { "Top RAM-consuming processes", "Memory history & usage alerts", "Optional standby-list purge with warning" });
+            Control toolsView = new SystemToolsForm(systemToolsService, _logger);
+            Control diskView = new DiskAnalyzerForm(diskAnalyzerService, diskMonitorService, _logger);
+            Control startupView = new StartupManagerForm(startupManagerService, _logger);
             Control cleanerView = new CleanerForm(junkCleanerService, _logger);
             Control healthCheckView = new HealthCheckForm(healthCheckService, _logger);
 
@@ -243,7 +234,7 @@ namespace PCOptimizer.UI.Forms
             SidebarButton btnTools = AddNavItem(AppIconKind.Tools, "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem(AppIconKind.Disk, "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem(AppIconKind.Startup, "Startup Manager", startupView);
-            SidebarButton btnRam = AddNavItem(AppIconKind.Ram, "RAM Optimizer", ramView);
+            SidebarButton btnRam = AddNavItem(AppIconKind.Ram, "RAM Optimizer", _ramView);
             SidebarButton btnCleaner = AddNavItem(AppIconKind.Cleaner, "Junk Cleaner", cleanerView);
             SidebarButton btnHealthCheck = AddNavItem(AppIconKind.ShieldCheck, "PC Health Check", healthCheckView);
             SidebarButton btnDashboard = AddNavItem(AppIconKind.Dashboard, "Dashboard", _dashboardView);
@@ -314,6 +305,15 @@ namespace PCOptimizer.UI.Forms
             else
             {
                 _dashboardView.StopMonitoring();
+            }
+
+            if (nextView == _ramView)
+            {
+                _ramView.StartMonitoring();
+            }
+            else
+            {
+                _ramView.StopMonitoring();
             }
 
             _logger.Info("Navigation", "Switched view to " + selected.LabelText);

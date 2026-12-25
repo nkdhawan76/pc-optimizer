@@ -11,6 +11,7 @@ using PCOptimizer.System.Cleanup;
 using PCOptimizer.System.Diagnostics;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
+using PCOptimizer.System.Startup;
 using PCOptimizer.System.Storage;
 using PCOptimizer.System.Windows;
 using PCOptimizer.UI.Forms;
@@ -69,6 +70,11 @@ namespace PCOptimizer.UI
                 junkCleanerService,
                 logger);
 
+            IRamOptimizerService ramOptimizerService = new RamOptimizerService(memoryMonitor, logger);
+            IStartupManagerService startupManagerService = new StartupManagerService(logger);
+            IDiskAnalyzerService diskAnalyzerService = new DiskAnalyzerService(logger);
+            ISystemToolsService systemToolsService = new SystemToolsService(logger);
+
             IUpdateService updateService = new GitHubReleaseUpdateService(
                 "0.1.0",
                 new Sha256HashVerifier(),
@@ -86,6 +92,11 @@ namespace PCOptimizer.UI
                 dashboardService,
                 healthCheckService,
                 junkCleanerService,
+                ramOptimizerService,
+                startupManagerService,
+                diskAnalyzerService,
+                diskMonitor,
+                systemToolsService,
                 updateService,
                 licenseService,
                 logger))

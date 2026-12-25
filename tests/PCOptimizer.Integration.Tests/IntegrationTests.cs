@@ -11,6 +11,7 @@ using PCOptimizer.System.Cleanup;
 using PCOptimizer.System.Diagnostics;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
+using PCOptimizer.System.Startup;
 using PCOptimizer.System.Storage;
 using PCOptimizer.System.Windows;
 
@@ -200,7 +201,50 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] HealthCheckService_ProducesValidScoreAndFindings");
 
-                Console.WriteLine("Summary: 8 passed, 0 failed.");
+                RamOptimizerService ramSvc = new RamOptimizerService(new MemoryMonitorService(), logger);
+                RamSnapshot ramSnap = ramSvc.CaptureRamSnapshot(10);
+                if (ramSnap.Memory.TotalPhysicalBytes == 0 || ramSnap.TopProcesses.Count == 0)
+                {
+                    Console.WriteLine("  [FAIL] RamOptimizerService returned empty snapshot.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] RamOptimizerService_CapturesProcessesAndMemory");
+
+                StartupManagerService startupSvc = new StartupManagerService(logger);
+                global::System.Collections.Generic.IList<StartupEntryItem> startupItems = startupSvc.GetStartupEntries();
+                if (startupItems == null)
+                {
+                    Console.WriteLine("  [FAIL] StartupManagerService returned null.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] StartupManagerService_EnumeratesEntries");
+
+                string diskSandbox = Path.Combine(tempRoot, "disk-sandbox");
+                string subFolder = Path.Combine(diskSandbox, "sub");
+                Directory.CreateDirectory(subFolder);
+                File.WriteAllText(Path.Combine(subFolder, "dup1.txt"), "duplicate-content-12345");
+                File.WriteAllText(Path.Combine(subFolder, "dup2.txt"), "duplicate-content-12345");
+                File.WriteAllText(Path.Combine(subFolder, "unique.txt"), "unique-content-999");
+
+                DiskAnalyzerService diskSvc = new DiskAnalyzerService(logger);
+                DiskAnalysisReport diskRep = diskSvc.AnalyzeFoldersAndLargeFilesAsync(diskSandbox, 10, null, global::System.Threading.CancellationToken.None).Result;
+                global::System.Collections.Generic.IList<DuplicateGroupItem> dupGroups = diskSvc.FindDuplicateFilesAsync(diskSandbox, 5, null, global::System.Threading.CancellationToken.None).Result;
+                if (diskRep.TopFolders.Count != 1 || dupGroups.Count != 1 || dupGroups[0].FilePaths.Count != 2)
+                {
+                    Console.WriteLine("  [FAIL] DiskAnalyzerService folder/duplicate analysis mismatch.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] DiskAnalyzerService_AnalyzesFoldersAndDetectsSha256Duplicates");
+
+                SystemToolsService toolsSvc = new SystemToolsService(logger);
+                if (toolsSvc.GetNetworkAdapters().Count == 0 || toolsSvc.GetInstalledApplications() == null)
+                {
+                    Console.WriteLine("  [FAIL] SystemToolsService returned invalid inventory.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] SystemToolsService_ListsAppsAndNetworkAdapters");
+
+                Console.WriteLine("Summary: 12 passed, 0 failed.");
                 return 0;
             }
             finally

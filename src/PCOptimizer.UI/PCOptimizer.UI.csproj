@@ -85,11 +85,15 @@
     <Compile Include="Controls\VectorIcons.cs" />
     <Compile Include="Forms\CleanerForm.cs" />
     <Compile Include="Forms\DashboardForm.cs" />
+    <Compile Include="Forms\DiskAnalyzerForm.cs" />
     <Compile Include="Forms\HealthCheckForm.cs" />
     <Compile Include="Forms\LicenseControl.cs" />
     <Compile Include="Forms\MainForm.cs" />
     <Compile Include="Forms\PlaceholderModuleControl.cs" />
+    <Compile Include="Forms\RamOptimizerForm.cs" />
     <Compile Include="Forms\SettingsControl.cs" />
+    <Compile Include="Forms\StartupManagerForm.cs" />
+    <Compile Include="Forms\SystemToolsForm.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Assets\logo.png" />

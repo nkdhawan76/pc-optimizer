@@ -60,10 +60,12 @@
     <Compile Include="Helpers\ProtectedPathGuard.cs" />
     <Compile Include="Helpers\SemanticVersionComparer.cs" />
     <Compile Include="Interfaces\IAppLogger.cs" />
+    <Compile Include="Interfaces\IAdvancedModuleServices.cs" />
     <Compile Include="Interfaces\ILicenseServices.cs" />
     <Compile Include="Interfaces\IPhase2Services.cs" />
     <Compile Include="Interfaces\ISystemServices.cs" />
     <Compile Include="Interfaces\IUpdateServices.cs" />
+    <Compile Include="Models\AdvancedModuleModels.cs" />
     <Compile Include="Models\CleanupReportSummary.cs" />
     <Compile Include="Models\CpuInfo.cs" />
     <Compile Include="Models\DiskInfo.cs" />

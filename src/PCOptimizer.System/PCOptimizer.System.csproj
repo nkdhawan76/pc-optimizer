@@ -66,10 +66,14 @@
     <Compile Include="Diagnostics\HealthCheckService.cs" />
     <Compile Include="Memory\MemoryMonitorService.cs" />
     <Compile Include="Memory\NativeMemoryApi.cs" />
+    <Compile Include="Memory\RamOptimizerService.cs" />
     <Compile Include="Processes\CpuMonitorService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Startup\StartupManagerService.cs" />
+    <Compile Include="Storage\DiskAnalyzerService.cs" />
     <Compile Include="Storage\DiskMonitorService.cs" />
     <Compile Include="Windows\SystemInfoService.cs" />
+    <Compile Include="Windows\SystemToolsService.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
