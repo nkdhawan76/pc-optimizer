@@ -29,6 +29,14 @@ namespace PCOptimizer.Core.Tests
         }
 
         [TestMethod]
+        public void SemanticVersionComparer_ComparesUpgradesAndDowngrades()
+        {
+            Assert.IsTrue(SemanticVersionComparer.Compare("v0.2.0", "0.1.0") > 0, "0.2.0 > 0.1.0");
+            Assert.IsTrue(SemanticVersionComparer.Compare("0.1.0", "v0.2.0") < 0, "0.1.0 < 0.2.0");
+            Assert.AreEqual(0, SemanticVersionComparer.Compare("v1.0.0", "1.0.0.0"), "v1.0.0 == 1.0.0.0");
+        }
+
+        [TestMethod]
         public void DashboardService_AggregatesDiskTotalsAndHandlesProviderFailure()
         {
             DashboardService service = new DashboardService(

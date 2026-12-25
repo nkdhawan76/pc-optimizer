@@ -1,0 +1,143 @@
+name: PC Optimizer Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0)"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Test, Package & Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Determine Version
+        id: ver
+        shell: powershell
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ github.event.inputs.version }}"
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart('v')
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build & Test x86 and x64
+        shell: powershell
+        run: |
+          foreach ($arch in @("x86", "x64")) {
+            msbuild PCOptimizer.sln /m /p:Configuration=Release /p:Platform=$arch /verbosity:minimal
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            & ".\tests\PCOptimizer.Core.Tests\bin\$arch\Release\PCOptimizer.Core.Tests.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & ".\tests\PCOptimizer.System.Tests\bin\$arch\Release\PCOptimizer.System.Tests.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & ".\tests\PCOptimizer.Integration.Tests\bin\$arch\Release\PCOptimizer.Integration.Tests.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Sign Binaries (if certificate configured)
+        id: sign
+        shell: powershell
+        env:
+          SIGNING_CERT_BASE64: ${{ secrets.SIGNING_CERT_BASE64 }}
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+          TIMESTAMP_URL: ${{ secrets.TIMESTAMP_URL }}
+        run: |
+          $isSigned = "false"
+          if ($env:SIGNING_CERT_BASE64) {
+            $pfxPath = Join-Path $env:RUNNER_TEMP "signing-cert.pfx"
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGNING_CERT_BASE64))
+            $env:SIGNING_PFX_PATH = $pfxPath
+
+            $targets = @(
+              "src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.exe",
+              "src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.Core.dll",
+              "src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.System.dll",
+              "src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.Infrastructure.dll",
+              "src\PCOptimizer.UI\bin\x64\Release\PCOptimizer.exe",
+              "src\PCOptimizer.UI\bin\x64\Release\PCOptimizer.Core.dll",
+              "src\PCOptimizer.UI\bin\x64\Release\PCOptimizer.System.dll",
+              "src\PCOptimizer.UI\bin\x64\Release\PCOptimizer.Infrastructure.dll"
+            )
+            .\scripts\Sign-Artifacts.ps1 -Files $targets
+            $isSigned = "true"
+          } else {
+            Write-Warning "SIGNING_CERT_BASE64 secret not set. Artifacts will be marked as unsigned."
+          }
+          echo "signed=$isSigned" >> $env:GITHUB_OUTPUT
+
+      - name: Build Inno Setup Installers
+        shell: powershell
+        run: |
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $candidate = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) { $iscc = $candidate }
+          } else {
+            $iscc = $iscc.Source
+          }
+          if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) not found." }
+
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" ".\installer\setup-x86.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" ".\installer\setup-x64.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign Installers (if certificate configured)
+        if: steps.sign.outputs.signed == 'true'
+        shell: powershell
+        env:
+          SIGNING_CERT_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
+          TIMESTAMP_URL: ${{ secrets.TIMESTAMP_URL }}
+        run: |
+          $env:SIGNING_PFX_PATH = Join-Path $env:RUNNER_TEMP "signing-cert.pfx"
+          $installers = Get-ChildItem ".\artifacts\installer\*.exe" | Select-Object -ExpandProperty FullName
+          .\scripts\Sign-Artifacts.ps1 -Files $installers
+
+      - name: Cleanup Temporary Signing Certificate
+        if: always()
+        shell: powershell
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "signing-cert.pfx"
+          if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+
+      - name: Generate SHA256SUMS.txt
+        shell: powershell
+        run: |
+          $outFile = ".\artifacts\installer\SHA256SUMS.txt"
+          Get-ChildItem ".\artifacts\installer\*.exe" | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Out-File -FilePath $outFile -Encoding ascii
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: PC Optimizer v${{ steps.ver.outputs.version }}
+          prerelease: ${{ steps.sign.outputs.signed != 'true' }}
+          body: |
+            ## PC Optimizer v${{ steps.ver.outputs.version }}
+
+            - Signing status: ${{ steps.sign.outputs.signed == 'true' && 'Authenticode Signed (SHA-256 + RFC 3161 Timestamp)' || 'Unsigned Development/Preview Build (no signing certificate configured)' }}
+            - Verify downloaded installers against `SHA256SUMS.txt`.
+          files: |
+            artifacts/installer/*.exe
+            artifacts/installer/SHA256SUMS.txt

@@ -4,6 +4,8 @@ using PCOptimizer.Core.Models;
 using PCOptimizer.Core.Services;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
+using PCOptimizer.Infrastructure.Security;
+using PCOptimizer.Infrastructure.Updates;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
 using PCOptimizer.System.Storage;
@@ -61,7 +63,37 @@ namespace PCOptimizer.Integration.Tests
                 }
 
                 Console.WriteLine("  [PASS] DashboardAndLogging_EndToEnd");
-                Console.WriteLine("Summary: 1 passed, 0 failed.");
+
+                string sampleFile = Path.Combine(tempRoot, "sample.bin");
+                File.WriteAllText(sampleFile, "pc-optimizer-integrity-check");
+                Sha256HashVerifier hashVerifier = new Sha256HashVerifier();
+                string actualHash = hashVerifier.ComputeSha256(sampleFile);
+                if (!hashVerifier.VerifySha256(sampleFile, actualHash) || hashVerifier.VerifySha256(sampleFile, "0000"))
+                {
+                    Console.WriteLine("  [FAIL] Sha256HashVerifier validation failed.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] Sha256HashVerifier_ValidatesAndRejectsMismatch");
+
+                AuthenticodeSignatureVerifier sigVerifier = new AuthenticodeSignatureVerifier();
+                SignatureVerificationResult sigRes = sigVerifier.VerifyFileSignature(sampleFile, "PC Optimizer");
+                if (sigRes.IsValid)
+                {
+                    Console.WriteLine("  [FAIL] Unsigned file should not pass Authenticode verification.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] AuthenticodeSignatureVerifier_RejectsUnsignedFile");
+
+                if (!GitHubReleaseUpdateService.IsTrustedHttpsAssetUrl("https://github.com/nkdhawan76/pc-optimizer/releases/download/v0.1.0/setup.exe") ||
+                    GitHubReleaseUpdateService.IsTrustedHttpsAssetUrl("http://github.com/nkdhawan76/pc-optimizer/releases/download/v0.1.0/setup.exe") ||
+                    GitHubReleaseUpdateService.IsTrustedHttpsAssetUrl("https://evil.example.com/setup.exe"))
+                {
+                    Console.WriteLine("  [FAIL] Update URL trust validation failed.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] GitHubReleaseUpdateService_EnforcesTrustedHttpsUrls");
+
+                Console.WriteLine("Summary: 4 passed, 0 failed.");
                 return 0;
             }
             finally
