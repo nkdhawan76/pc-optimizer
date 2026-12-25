@@ -5,11 +5,13 @@ using System.Windows.Forms;
 
 namespace PCOptimizer.UI.Controls
 {
-    public sealed class SidebarButton : Button
+    public sealed class SidebarButton : Control
     {
         private bool _isActive;
         private bool _isCollapsed;
         private bool _isHovered;
+        private float _hoverProgress;
+        private readonly Timer _animTimer;
         private readonly AppIconKind _iconKind;
         private readonly string _label;
 
@@ -18,8 +20,6 @@ namespace PCOptimizer.UI.Controls
             _iconKind = iconKind;
             _label = label;
 
-            FlatStyle = FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
             Height = 40;
             Dock = DockStyle.Top;
             Cursor = Cursors.Hand;
@@ -28,8 +28,13 @@ namespace PCOptimizer.UI.Controls
             SetStyle(
                 ControlStyles.UserPaint |
                 ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer,
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw,
                 true);
+
+            _animTimer = new Timer();
+            _animTimer.Interval = 15;
+            _animTimer.Tick += OnAnimationTick;
         }
 
         public string LabelText
@@ -49,17 +54,43 @@ namespace PCOptimizer.UI.Controls
             set { _isCollapsed = value; Invalidate(); }
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _animTimer != null)
+            {
+                _animTimer.Stop();
+                _animTimer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
             _isHovered = true;
-            Invalidate();
+            if (!_animTimer.Enabled) _animTimer.Start();
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
             _isHovered = false;
+            if (!_animTimer.Enabled) _animTimer.Start();
+        }
+
+        private void OnAnimationTick(object sender, EventArgs e)
+        {
+            float target = _isHovered ? 1f : 0f;
+            float step = 0.18f;
+            if (Math.Abs(_hoverProgress - target) <= step)
+            {
+                _hoverProgress = target;
+                _animTimer.Stop();
+            }
+            else
+            {
+                _hoverProgress += _hoverProgress < target ? step : -step;
+            }
             Invalidate();
         }
 
@@ -71,7 +102,7 @@ namespace PCOptimizer.UI.Controls
 
             Color itemBack = _isActive
                 ? ThemePalette.PrimaryBlue
-                : (_isHovered ? ThemePalette.HoverBlue : ThemePalette.SidebarBackground);
+                : Interpolate(ThemePalette.SidebarBackground, ThemePalette.HoverBlue, _hoverProgress);
             Color fg = _isActive ? ThemePalette.White : ThemePalette.TextPrimary;
             Color iconColor = _isActive ? ThemePalette.White : ThemePalette.TextSecondary;
 
@@ -120,6 +151,17 @@ namespace PCOptimizer.UI.Controls
                     }
                 }
             }
+        }
+
+        private static Color Interpolate(Color a, Color b, float t)
+        {
+            if (t <= 0f) return a;
+            if (t >= 1f) return b;
+            return Color.FromArgb(
+                255,
+                (int)(a.R + (b.R - a.R) * t),
+                (int)(a.G + (b.G - a.G) * t),
+                (int)(a.B + (b.B - a.B) * t));
         }
 
         private static GraphicsPath CreateRounded(Rectangle rect, int radius)
