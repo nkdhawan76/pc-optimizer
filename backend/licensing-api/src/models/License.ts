@@ -11,10 +11,13 @@ export interface IDeviceActivation {
 
 export interface ILicenseDocument extends Document {
   keyHash: string;
+  userId?: string | null;
+  planCode?: string;
   licenseType: "ProMonthly" | "ProYearly" | "ProLifetime";
-  status: "Active" | "Expired" | "Revoked";
+  status: "Active" | "Suspended" | "Expired" | "Revoked";
   maxDevices: number;
   expiresAtUtc: Date | null;
+  assignedByAdminId?: string | null;
   activations: IDeviceActivation[];
 }
 
@@ -33,10 +36,13 @@ const DeviceActivationSchema = new Schema<IDeviceActivation>(
 const LicenseSchema = new Schema<ILicenseDocument>(
   {
     keyHash: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, default: null, index: true },
+    planCode: { type: String, default: "pro_monthly" },
     licenseType: { type: String, enum: ["ProMonthly", "ProYearly", "ProLifetime"], required: true },
-    status: { type: String, enum: ["Active", "Expired", "Revoked"], default: "Active" },
+    status: { type: String, enum: ["Active", "Suspended", "Expired", "Revoked"], default: "Active" },
     maxDevices: { type: Number, default: 1 },
     expiresAtUtc: { type: Date, default: null },
+    assignedByAdminId: { type: String, default: null },
     activations: { type: [DeviceActivationSchema], default: [] }
   },
   { timestamps: true }
@@ -45,7 +51,7 @@ const LicenseSchema = new Schema<ILicenseDocument>(
 export const LicenseModel = mongoose.model<ILicenseDocument>("License", LicenseSchema);
 
 export interface IActivationAuditLog extends Document {
-  action: "activate" | "validate" | "deactivate" | "restore";
+  action: "activate" | "validate" | "deactivate" | "restore" | "register" | "login" | "admin_action" | "payment";
   licenseId?: string;
   deviceId: string;
   nonce?: string;

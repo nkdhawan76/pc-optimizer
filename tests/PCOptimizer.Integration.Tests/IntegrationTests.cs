@@ -244,7 +244,30 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] SystemToolsService_ListsAppsAndNetworkAdapters");
 
-                Console.WriteLine("Summary: 12 passed, 0 failed.");
+                DpapiAccountSessionStore sessionStore = new DpapiAccountSessionStore(Path.Combine(tempRoot, "license", "session.dat"));
+                sessionStore.SaveSession(new AccountSessionState
+                {
+                    IsSignedIn = true,
+                    AccessToken = "test-access",
+                    RefreshToken = "test-refresh",
+                    RememberMe = true,
+                    User = new UserAccountProfile { Id = "u1", FullName = "Test User", Email = "test@example.com", Role = "user" }
+                });
+                AccountSessionState loadedSess = sessionStore.LoadSession();
+                if (!loadedSess.IsSignedIn || loadedSess.User == null || loadedSess.User.Email != "test@example.com")
+                {
+                    Console.WriteLine("  [FAIL] DpapiAccountSessionStore round-trip failed.");
+                    return 1;
+                }
+                sessionStore.ClearSession();
+                if (sessionStore.LoadSession().IsSignedIn)
+                {
+                    Console.WriteLine("  [FAIL] DpapiAccountSessionStore clear failed.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] DpapiAccountSessionStore_RoundTripAndClear");
+
+                Console.WriteLine("Summary: 13 passed, 0 failed.");
                 return 0;
             }
             finally

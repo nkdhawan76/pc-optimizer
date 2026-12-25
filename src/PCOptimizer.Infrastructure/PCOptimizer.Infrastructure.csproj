@@ -64,8 +64,10 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Licensing\DpapiAccountSessionStore.cs" />
     <Compile Include="Licensing\DpapiDeviceIdentityProvider.cs" />
     <Compile Include="Licensing\DpapiLicenseTokenStore.cs" />
+    <Compile Include="Licensing\HttpAccountService.cs" />
     <Compile Include="Licensing\HttpLicenseService.cs" />
     <Compile Include="Logging\FileAppLogger.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Optimizer — Admin Control Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="loginView" class="login-container">
+    <div class="card login-card">
+      <h1>PC Optimizer Admin</h1>
+      <p class="muted">Authorized Administrator / Developer Sign In</p>
+      <input id="email" type="email" placeholder="Admin Email" />
+      <input id="password" type="password" placeholder="Password" />
+      <input id="mfaCode" type="text" placeholder="6-digit MFA Code" maxlength="6" />
+      <button id="btnLogin" class="btn-primary">Sign In</button>
+      <p id="loginError" class="error-text"></p>
+    </div>
+  </div>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <h2>PC Optimizer</h2>
+      <p class="muted small">Admin Control Panel</p>
+      <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-btn" data-tab="users">Users</button>
+      <button class="nav-btn" data-tab="licenses">Licenses</button>
+      <button class="nav-btn" data-tab="audit">Audit Logs</button>
+      <button id="btnLogout" class="btn-subtle logout-btn">Sign Out</button>
+    </aside>
+
+    <main class="content">
+      <section id="tab-dashboard" class="tab-panel">
+        <h2>Overview</h2>
+        <div id="kpiGrid" class="kpi-grid"></div>
+      </section>
+
+      <section id="tab-users" class="tab-panel hidden">
+        <h2>User & Developer Management</h2>
+        <div class="toolbar">
+          <input id="userSearch" type="text" placeholder="Search email or name..." />
+          <button id="btnSearchUsers" class="btn-primary">Search</button>
+        </div>
+        <table id="usersTable"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section id="tab-licenses" class="tab-panel hidden">
+        <h2>License Management</h2>
+        <div class="toolbar">
+          <select id="newLicenseType">
+            <option value="ProMonthly">Pro Monthly (30d)</option>
+            <option value="ProYearly">Pro Yearly (365d)</option>
+            <option value="ProLifetime">Pro Lifetime</option>
+          </select>
+          <input id="newLicenseDevices" type="number" value="1" min="1" max="10" />
+          <button id="btnGenerateLicense" class="btn-primary">Generate License</button>
+        </div>
+        <p id="generatedKeyBox" class="success-banner hidden"></p>
+        <table id="licensesTable"><thead><tr><th>ID</th><th>Type</th><th>Status</th><th>Max Devices</th><th>Expires</th><th>Actions</th></tr></thead><tbody></tbody></table>
+      </section>
+
+      <section id="tab-audit" class="tab-panel hidden">
+        <h2>Audit Logs</h2>
+        <table id="auditTable"><thead><tr><th>Time</th><th>Action</th><th>Device</th><th>Success</th><th>Reason</th></tr></thead><tbody></tbody></table>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

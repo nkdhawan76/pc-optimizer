@@ -87,12 +87,24 @@ namespace PCOptimizer.UI
                 new AuthenticodeSignatureVerifier(),
                 logger);
 
+            IDeviceIdentityProvider deviceProvider = new DpapiDeviceIdentityProvider();
+            ILicenseTokenStore tokenStore = new DpapiLicenseTokenStore();
+            IAccountSessionStore sessionStore = new DpapiAccountSessionStore();
+
             ILicenseService licenseService = new HttpLicenseService(
                 "https://licensing.pcoptimizer.local",
-                new DpapiDeviceIdentityProvider(),
-                new DpapiLicenseTokenStore(),
+                deviceProvider,
+                tokenStore,
                 logger,
                 7);
+
+            IAccountService accountService = new HttpAccountService(
+                "https://licensing.pcoptimizer.local",
+                deviceProvider,
+                sessionStore,
+                logger);
+
+            IFeatureEntitlementService entitlementService = new FeatureEntitlementService(licenseService, sessionStore);
 
             using (MainForm mainForm = new MainForm(
                 dashboardService,
@@ -105,6 +117,8 @@ namespace PCOptimizer.UI
                 systemToolsService,
                 updateService,
                 licenseService,
+                accountService,
+                entitlementService,
                 logger))
             {
                 Application.Run(mainForm);
@@ -138,6 +152,22 @@ namespace PCOptimizer.UI
                 using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall", true))
                 {
                     if (key != null) key.DeleteSubKeyTree("PCOptimizer", false);
+                }
+
+                string localDataDir = global::System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PCOptimizer");
+                if (global::System.IO.Directory.Exists(localDataDir))
+                {
+                    DialogResult removeData = MessageBox.Show(
+                        "Do you also want to delete your local PC Optimizer logs and settings?\r\n\r\n" + localDataDir + "\r\n\r\nChoose 'No' to keep your settings for future reinstallation.",
+                        "Optional: Remove Local App Data",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question);
+                    if (removeData == DialogResult.Yes)
+                    {
+                        global::System.IO.Directory.Delete(localDataDir, true);
+                    }
                 }
 
                 string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');

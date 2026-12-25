@@ -83,6 +83,7 @@
     <Compile Include="Controls\SidebarButton.cs" />
     <Compile Include="Controls\ThemePalette.cs" />
     <Compile Include="Controls\VectorIcons.cs" />
+    <Compile Include="Forms\AccountControl.cs" />
     <Compile Include="Forms\CleanerForm.cs" />
     <Compile Include="Forms\DashboardForm.cs" />
     <Compile Include="Forms\DiskAnalyzerForm.cs" />

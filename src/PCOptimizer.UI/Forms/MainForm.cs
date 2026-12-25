@@ -12,6 +12,7 @@ namespace PCOptimizer.UI.Forms
     public sealed class MainForm : Form
     {
         private readonly IAppLogger _logger;
+        private readonly IFeatureEntitlementService _entitlementService;
         private readonly DashboardForm _dashboardView;
         private readonly RamOptimizerForm _ramView;
         private readonly Panel _sidebar;
@@ -43,6 +44,8 @@ namespace PCOptimizer.UI.Forms
             ISystemToolsService systemToolsService,
             IUpdateService updateService,
             ILicenseService licenseService,
+            IAccountService accountService,
+            IFeatureEntitlementService entitlementService,
             IAppLogger logger)
         {
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
@@ -55,9 +58,12 @@ namespace PCOptimizer.UI.Forms
             if (systemToolsService == null) throw new ArgumentNullException("systemToolsService");
             if (updateService == null) throw new ArgumentNullException("updateService");
             if (licenseService == null) throw new ArgumentNullException("licenseService");
+            if (accountService == null) throw new ArgumentNullException("accountService");
+            if (entitlementService == null) throw new ArgumentNullException("entitlementService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
+            _entitlementService = entitlementService;
             _dashboardView = new DashboardForm(dashboardService, logger, NavigateToModule);
             _ramView = new RamOptimizerForm(ramOptimizerService, logger);
             _sidebarToolTip = new ToolTip();
@@ -218,7 +224,7 @@ namespace PCOptimizer.UI.Forms
             _lblBottomStatus.Location = new Point(18, 8);
 
             _lblBottomVersion = new Label();
-            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0})", Environment.Is64BitProcess ? "x64" : "x86");
+            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0}) • {1}", Environment.Is64BitProcess ? "x64" : "x86", _entitlementService.GetEffectiveEditionLabel());
             _lblBottomVersion.UseMnemonic = false;
             _lblBottomVersion.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
             _lblBottomVersion.ForeColor = ThemePalette.TextSecondary;
@@ -239,6 +245,7 @@ namespace PCOptimizer.UI.Forms
             // Views
             Control settingsView = new SettingsControl(_logger, updateService);
             Control licenseView = new LicenseControl(licenseService, _logger);
+            Control accountView = new AccountControl(accountService, entitlementService, _logger, RefreshEditionStatus);
             Control toolsView = new SystemToolsForm(systemToolsService, _logger);
             Control diskView = new DiskAnalyzerForm(diskAnalyzerService, diskMonitorService, _logger);
             Control startupView = new StartupManagerForm(startupManagerService, _logger);
@@ -247,6 +254,7 @@ namespace PCOptimizer.UI.Forms
 
             SidebarButton btnSettings = AddNavItem(AppIconKind.Settings, "Settings", settingsView);
             _btnLicense = AddNavItem(AppIconKind.License, "License", licenseView);
+            SidebarButton btnAccount = AddNavItem(AppIconKind.ShieldCheck, "Account", accountView);
             SidebarButton btnTools = AddNavItem(AppIconKind.Tools, "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem(AppIconKind.Disk, "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem(AppIconKind.Startup, "Startup Manager", startupView);
@@ -258,6 +266,7 @@ namespace PCOptimizer.UI.Forms
             _sidebar.Controls.Add(promoWrapper);
             _sidebar.Controls.Add(btnSettings);
             _sidebar.Controls.Add(_btnLicense);
+            _sidebar.Controls.Add(btnAccount);
             _sidebar.Controls.Add(btnTools);
             _sidebar.Controls.Add(btnDisk);
             _sidebar.Controls.Add(btnStartup);
@@ -268,6 +277,11 @@ namespace PCOptimizer.UI.Forms
             _sidebar.Controls.Add(brandHeader);
 
             ActivateNavItem(btnDashboard);
+        }
+
+        public void RefreshEditionStatus()
+        {
+            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0}) • {1}", Environment.Is64BitProcess ? "x64" : "x86", _entitlementService.GetEffectiveEditionLabel());
         }
 
         public void NavigateToModule(string moduleName)

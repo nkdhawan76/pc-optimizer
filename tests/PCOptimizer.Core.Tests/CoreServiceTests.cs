@@ -51,6 +51,54 @@ namespace PCOptimizer.Core.Tests
         }
 
         [TestMethod]
+        public void FeatureEntitlementService_EnforcesFreeProAndDeveloperTiers()
+        {
+            StubLicenseService freeLic = new StubLicenseService(false);
+            StubSessionStore anonSession = new StubSessionStore(new AccountSessionState { IsSignedIn = false });
+            FeatureEntitlementService freeSvc = new FeatureEntitlementService(freeLic, anonSession);
+
+            Assert.AreEqual("Free", freeSvc.GetEffectiveEditionLabel(), "Anonymous user is Free");
+            Assert.IsTrue(freeSvc.IsFeatureEnabled(FeatureKey.Dashboard), "Free Dashboard enabled");
+            Assert.IsTrue(!freeSvc.IsFeatureEnabled(FeatureKey.DiskDuplicates), "Free DiskDuplicates gated");
+
+            StubSessionStore devSession = new StubSessionStore(new AccountSessionState
+            {
+                IsSignedIn = true,
+                User = new UserAccountProfile { Email = "dev@example.com", Role = "developer" }
+            });
+            FeatureEntitlementService devSvc = new FeatureEntitlementService(freeLic, devSession);
+            Assert.AreEqual("Developer Pro", devSvc.GetEffectiveEditionLabel(), "Developer role unlocks Developer Pro");
+            Assert.IsTrue(devSvc.IsFeatureEnabled(FeatureKey.DiskDuplicates), "Developer Pro unlocks Pro features");
+        }
+
+        private sealed class StubLicenseService : ILicenseService
+        {
+            private readonly bool _proActive;
+            public StubLicenseService(bool proActive) { _proActive = proActive; }
+            public LicenseEntitlement GetCurrentEntitlement()
+            {
+                return new LicenseEntitlement
+                {
+                    Edition = _proActive ? "Pro" : "Free",
+                    Status = _proActive ? LicenseStatus.Active : LicenseStatus.Free
+                };
+            }
+            public global::System.Threading.Tasks.Task<LicenseOperationResult> ActivateAsync(string k, global::System.Threading.CancellationToken ct) { return null; }
+            public global::System.Threading.Tasks.Task<LicenseOperationResult> ValidateAsync(global::System.Threading.CancellationToken ct) { return null; }
+            public global::System.Threading.Tasks.Task<LicenseOperationResult> DeactivateAsync(global::System.Threading.CancellationToken ct) { return null; }
+            public global::System.Threading.Tasks.Task<LicenseOperationResult> RestoreAsync(string k, global::System.Threading.CancellationToken ct) { return null; }
+        }
+
+        private sealed class StubSessionStore : IAccountSessionStore
+        {
+            private AccountSessionState _state;
+            public StubSessionStore(AccountSessionState state) { _state = state; }
+            public AccountSessionState LoadSession() { return _state; }
+            public void SaveSession(AccountSessionState session) { _state = session; }
+            public void ClearSession() { _state = new AccountSessionState { IsSignedIn = false }; }
+        }
+
+        [TestMethod]
         public void DashboardService_AggregatesDiskTotalsAndHandlesProviderFailure()
         {
             DashboardService service = new DashboardService(
