@@ -78,6 +78,7 @@
     <Compile Include="Controls\SidebarButton.cs" />
     <Compile Include="Controls\ThemePalette.cs" />
     <Compile Include="Forms\DashboardForm.cs" />
+    <Compile Include="Forms\LicenseControl.cs" />
     <Compile Include="Forms\MainForm.cs" />
     <Compile Include="Forms\PlaceholderModuleControl.cs" />
     <Compile Include="Forms\SettingsControl.cs" />

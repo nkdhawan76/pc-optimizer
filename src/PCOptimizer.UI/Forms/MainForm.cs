@@ -19,10 +19,15 @@ namespace PCOptimizer.UI.Forms
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
         private bool _isSidebarCollapsed;
 
-        public MainForm(IDashboardService dashboardService, IUpdateService updateService, IAppLogger logger)
+        public MainForm(
+            IDashboardService dashboardService,
+            IUpdateService updateService,
+            ILicenseService licenseService,
+            IAppLogger logger)
         {
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
             if (updateService == null) throw new ArgumentNullException("updateService");
+            if (licenseService == null) throw new ArgumentNullException("licenseService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
@@ -83,6 +88,7 @@ namespace PCOptimizer.UI.Forms
 
             // Build navigation items (added in reverse order because DockStyle.Top stacks bottom-up)
             Control settingsView = new SettingsControl(_logger, updateService);
+            Control licenseView = new LicenseControl(licenseService, _logger);
             Control toolsView = new PlaceholderModuleControl("System Tools", "PHASE 4", "Installed applications, running processes, network adapters, and OS diagnostics will be implemented in Phase 4.");
             Control diskView = new PlaceholderModuleControl("Disk Analyzer", "PHASE 4", "Drive storage breakdown, folder size analysis, large file finder, and hash-based duplicate detection will be implemented in Phase 4.");
             Control startupView = new PlaceholderModuleControl("Startup Manager", "PHASE 4", "Reversible startup application and registry entry management will be implemented in Phase 4.");
@@ -90,6 +96,7 @@ namespace PCOptimizer.UI.Forms
             Control cleanerView = new PlaceholderModuleControl("Junk Cleaner", "PHASE 2", "Safe scan-first, preview-before-delete cleanup for User Temp, Windows Temp, Recycle Bin, and caches will be implemented in Phase 2.");
 
             SidebarButton btnSettings = AddNavItem("ST", "Settings", settingsView);
+            SidebarButton btnLicense = AddNavItem("LC", "Licence", licenseView);
             SidebarButton btnTools = AddNavItem("TL", "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem("DA", "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem("SM", "Startup Manager", startupView);
@@ -98,6 +105,7 @@ namespace PCOptimizer.UI.Forms
             SidebarButton btnDashboard = AddNavItem("DB", "Dashboard", _dashboardView);
 
             _sidebar.Controls.Add(btnSettings);
+            _sidebar.Controls.Add(btnLicense);
             _sidebar.Controls.Add(btnTools);
             _sidebar.Controls.Add(btnDisk);
             _sidebar.Controls.Add(btnStartup);

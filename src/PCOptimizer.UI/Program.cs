@@ -2,6 +2,7 @@ using System;
 using System.Windows.Forms;
 using PCOptimizer.Core.Interfaces;
 using PCOptimizer.Core.Services;
+using PCOptimizer.Infrastructure.Licensing;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
@@ -64,7 +65,14 @@ namespace PCOptimizer.UI
                 new AuthenticodeSignatureVerifier(),
                 logger);
 
-            using (MainForm mainForm = new MainForm(dashboardService, updateService, logger))
+            ILicenseService licenseService = new HttpLicenseService(
+                "https://licensing.pcoptimizer.local",
+                new DpapiDeviceIdentityProvider(),
+                new DpapiLicenseTokenStore(),
+                logger,
+                7);
+
+            using (MainForm mainForm = new MainForm(dashboardService, updateService, licenseService, logger))
             {
                 Application.Run(mainForm);
             }
