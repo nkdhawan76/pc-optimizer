@@ -24,68 +24,53 @@ Both architectures built cleanly with `MSBuild 4.8.9221.0` (`FrameworkPathOverri
 
 ---
 
-## 3. Test Matrix & Observed Results
+## 3. Sensor Matrix: `Sensor x (No Admin, Admin, Admin + PawnIO)`
 
-Tested on: **Windows 11 Pro (x64)** — Desktop (`ASUS PRIME H310M-E R2.0`, `Intel Core i5-8500`, `16 GB RAM`, `NVIDIA GeForce GT 610` + `Intel(R) UHD Graphics 630`).
+Tested on: **Windows 11 Pro (64-bit)** — Desktop (`ASUS PRIME H310M-E R2.0`, `Intel Core i5-8500`, `16 GB RAM`, `NVIDIA GeForce GT 610` + `Intel(R) UHD Graphics 630`, `MATRIX 512 GB M.2` SSD + `ST1000DM010-2EP102` HDD).
 
-| Scenario | x64 | x86 | Notes |
-| --- | --- | --- | --- |
-| Non-Admin, without PawnIO | Tested (Pass, exit 0) | Tested (Pass, exit 0) | See findings below |
-| Admin, without PawnIO | `not tested` | `not tested` | Requires user elevation |
-| Non-Admin, with PawnIO | `not tested` | `not tested` | PawnIO not installed |
-| Admin, with PawnIO | `not tested` | `not tested` | Requires PawnIO + user elevation |
-| Windows 10 (32-bit / 64-bit) | `not tested` | `not tested` | — |
-| Windows 8.1 (32-bit / 64-bit) | `not tested` | `not tested` | — |
-| Windows 7 SP1 (32-bit / 64-bit) | `not tested` | `not tested` | — |
-| AMD CPU / Laptop Battery / DIMM TSOD | `not tested` | `not tested` | Hardware not present on test machine |
+> **Important Notes:**
+> - **Zero (`0`) readings without access:** `LibreHardwareMonitorLib` reports `0` for `CPU Package/Cores/Memory/Platform [Power]` and `Intel(R) UHD Graphics 630 GPU Power` when MSR/driver access is unavailable. **In the PC Optimizer app, `0` readings for power or temperature without sensor/driver access must be treated as `N/A`**, never displayed as `0 W` or `0 °C`.
+> - **32-bit Windows caveat:** Running the `x86` build on 64-bit Windows 11 tests WOW64 32-bit process behaviour only; **x86 on 64-bit Windows does NOT count as a 32-bit Windows test**. Native 32-bit Windows (Windows 7 / 8.1 / 10 x86) is `not tested`.
+> - **Serial numbers:** All drive serial numbers are redacted/excluded.
 
-### Non-Admin, Without PawnIO — Observed Findings (`x64` & `x86`)
+| Hardware / Sensor Group | No Admin (`x64`) | No Admin (`x86`) | Admin (`x64`) | Admin (`x86`) | Admin + PawnIO (`x64`) | Admin + PawnIO (`x86`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Motherboard (`ASUS PRIME H310M-E R2.0`)** — Fans, Voltages, Temps | `(No sensors exposed)` | `(No sensors exposed)` | `(No sensors exposed)` | `not tested` | `not tested` | `not tested` |
+| **CPU (`Intel Core i5-8500`)** — Core & Total Load (`%`) | Works | Works | Works | `not tested` | `not tested` | `not tested` |
+| **CPU (`Intel Core i5-8500`)** — Temperatures & TjMax Distance | `N/A` | `N/A` | `N/A` | `not tested` | `not tested` | `not tested` |
+| **CPU (`Intel Core i5-8500`)** — Core Clocks (`MHz`) | `N/A` | `N/A` | `N/A` | `not tested` | `not tested` | `not tested` |
+| **CPU (`Intel Core i5-8500`)** — Package/Cores/Memory/Platform Power | `0` *(treat as `N/A`)* | `0` *(treat as `N/A`)* | `0` *(treat as `N/A`)* | `not tested` | `not tested` | `not tested` |
+| **Memory (`Total` & `Virtual`)** — Used, Available, Load (`%`) | Works | Works | Works | `not tested` | `not tested` | `not tested` |
+| **RAM DIMM** — Temperature (`TSOD`) | Not exposed | Not exposed | Not exposed | `not tested` | `not tested` | `not tested` |
+| **GPU (`NVIDIA GeForce GT 610`)** — Temp, Clocks, Core/Mem Load, VRAM | Works (`31°C`) | Works (`31°C`) | Works (`31°C`) | `not tested` | `not tested` | `not tested` |
+| **GPU (`NVIDIA GeForce GT 610`)** — D3D Dedicated/Shared/Engine Load | Works | Not exposed | Works | `not tested` | `not tested` | `not tested` |
+| **GPU (`Intel UHD Graphics 630`)** — D3D Shared Mem & 3D/Video Load | Works | Works | Works | `not tested` | `not tested` | `not tested` |
+| **GPU (`Intel UHD Graphics 630`)** — `GPU Power` | `0` *(treat as `N/A`)* | `0` *(treat as `N/A`)* | `0` *(treat as `N/A`)* | `not tested` | `not tested` | `not tested` |
+| **Storage (`MATRIX 512 GB M.2` SSD)** — Temp, Life (`99%`), Space, Activity | Not enumerated | Not enumerated | Works (`31°C`, `99%` life) | `not tested` | `not tested` | `not tested` |
+| **Storage (`MATRIX 512 GB M.2` SSD)** — SMART Attributes | Not enumerated | Not enumerated | Works (15 attributes; Read/Write Rate `N/A`) | `not tested` | `not tested` | `not tested` |
+| **Storage (`ST1000DM010-2EP102` HDD)** — Temp, Space, Power-On Hours, Activity | Not enumerated | Not enumerated | Works (`27°C`, `15549h`) | `not tested` | `not tested` | `not tested` |
+| **Storage (`ST1000DM010-2EP102` HDD)** — SMART Attributes | Not enumerated | Not enumerated | Works (15 attributes; Read/Write Rate `N/A`) | `not tested` | `not tested` | `not tested` |
+| **AMD CPU / Laptop Battery / Native 32-bit Windows (7/8.1/10)** | `not tested` | `not tested` | `not tested` | `not tested` | `not tested` | `not tested` |
 
-- **Motherboard (`ASUS PRIME H310M-E R2.0`):** `(No sensors exposed)`. Super I/O fan/voltage/board temperature sensors require PawnIO + Administrator privileges.
-- **CPU (`Intel Core i5-8500`):**
-  - **Worked:** `CPU Core #1..#6 [Load]`, `CPU Total [Load]`, `CPU Core Max [Load]`.
-  - **Missing (`N/A`):** All CPU temperatures (`Core Max`, `Core Average`, `CPU Core #1..#6`, `CPU Package`, `Distance to TjMax`) and per-core clocks (`CPU Core #1..#6 [Clock]`) returned `N/A`.
-  - **Zeroed (`0`):** `CPU Package`, `CPU Cores`, `CPU Memory`, `CPU Platform` power sensors returned `0` (MSR access unavailable without PawnIO + Admin).
-- **Memory (`Virtual Memory`, `Total Memory`):**
-  - **Worked:** `Memory Used`, `Memory Available`, `Memory [Load]`.
-  - **RAM DIMM Temperatures:** Not exposed (requires SMBus/PawnIO + Admin, and DIMM must have an onboard temperature sensor).
-- **GPU (`NVIDIA GeForce GT 610`):**
-  - **Worked (x64 & x86):** `GPU Core [Temperature]` (`31`), `GPU Core/Memory/Shader [Clock]`, `GPU Core/Memory Controller/Video Engine/Bus [Load]`, `GPU Memory Total/Free/Used/Load`.
-  - **Arch difference:** In `x64`, `D3D Dedicated/Shared Memory Used` and `D3D 3D/Compute/Copy/Video Decode/Overlay [Load]` sensors also appeared; in `x86`, those D3D sub-sensors were omitted for the NVIDIA GPU.
-- **GPU (`Intel(R) UHD Graphics 630`):**
-  - **Worked (x64 & x86):** `D3D Shared Memory Total`, `D3D Shared Memory Used`, `D3D 3D [Load]`, etc. (`GPU Power` returned `0`; `D3D Shared Memory Free` returned `N/A`).
-- **Storage & SMART/NVMe:**
-  - **Not enumerated:** Zero `Storage` hardware items appeared in non-admin mode on both `x64` and `x86`. Disk enumeration and SMART/NVMe health attributes require Administrator privileges.
+### Key Conclusions from Observed Runs
+1. **Storage & SMART require Administrator privileges, NOT PawnIO:** In `admin-nopawnio-x64.txt`, both the M.2 SSD (`MATRIX 512 GB M.2`) and SATA HDD (`ST1000DM010-2EP102`) exposed temperature, remaining life, power-on hours, space, activity, and SMART attribute tables without PawnIO.
+2. **CPU Temperatures/Clocks/Power & Motherboard Super I/O require PawnIO:** Running as Administrator without PawnIO still leaves CPU temperatures/clocks at `N/A`, CPU power at `0` (treat as `N/A`), and Motherboard sensors unexposed.
+3. **NVIDIA & Intel GPU + System RAM + CPU Load work without Admin or PawnIO:** Ideal for the standard `asInvoker` UI process.
 
-*(Raw output text files are saved locally under `tools/SensorSpike/output/` and excluded from Git; all serial numbers are excluded from documentation.)*
+*(Raw output text files are saved locally under `tools/SensorSpike/output/` and excluded from Git.)*
 
 ---
 
-## 4. Commands for Admin & PawnIO Testing (User Action)
+## 4. Commands for Remaining Admin & PawnIO Tests (User Action)
 
-Run these from an **Administrator PowerShell** in the repository root (`C:\Users\Nikil Dhawan\Desktop\PC Optimizer`):
-
-### A. Admin, without PawnIO
+Run from the repository root (`C:\Users\Nikil Dhawan\Desktop\PC Optimizer`):
 
 ```powershell
-.\tools\SensorSpike\bin\x64\Release\SensorSpike.exe --out .\tools\SensorSpike\output\admin-nopawnio-x64.txt
+# Admin without PawnIO (x86)
 .\tools\SensorSpike\bin\x86\Release\SensorSpike.exe --out .\tools\SensorSpike\output\admin-nopawnio-x86.txt
-```
 
-### B. With PawnIO (Optional Kernel Driver)
-
-1. Create a Windows System Restore Point first.
-2. Install PawnIO manually from `https://pawnio.eu`.
-3. Run **Non-Admin with PawnIO** (normal PowerShell):
-
-```powershell
-.\tools\SensorSpike\bin\x64\Release\SensorSpike.exe --out .\tools\SensorSpike\output\nonadmin-pawnio-x64.txt
-.\tools\SensorSpike\bin\x86\Release\SensorSpike.exe --out .\tools\SensorSpike\output\nonadmin-pawnio-x86.txt
-```
-
-4. Run **Admin with PawnIO** (Administrator PowerShell):
-
-```powershell
+# After creating a System Restore Point and installing PawnIO from https://pawnio.eu:
+# Admin + PawnIO (x64 & x86)
 .\tools\SensorSpike\bin\x64\Release\SensorSpike.exe --out .\tools\SensorSpike\output\admin-pawnio-x64.txt
 .\tools\SensorSpike\bin\x86\Release\SensorSpike.exe --out .\tools\SensorSpike\output\admin-pawnio-x86.txt
 ```
@@ -107,5 +92,3 @@ Run these from an **Administrator PowerShell** in the repository root (`C:\Users
 | `System.Runtime.CompilerServices.Unsafe` | `6.1.2` | `MIT` | https://github.com/dotnet/maintenance-packages |
 | `System.Threading.AccessControl` | `10.0.3` | `MIT` | https://dot.net/ |
 | `PawnIO` *(external kernel driver, not bundled)* | — | Check `pawnio.eu` / GPL obligations before bundling | https://pawnio.eu |
-
-> **Note:** For `MPL-2.0` dependencies, keep source/licence notices intact if distributed. For `PawnIO`, do not bundle the driver into the installer until its licence obligations (GPL) and target OS compatibility (Windows 7/8.1/x86) are reviewed.
