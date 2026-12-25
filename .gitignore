@@ -18,6 +18,10 @@ x86/
 packages/
 *.nupkg
 
+# Node.js / TypeScript backend
+node_modules/
+dist/
+
 # Logs
 *.log
 logs/
