@@ -7,6 +7,8 @@ using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
 using PCOptimizer.Infrastructure.Updates;
+using PCOptimizer.System.Cleanup;
+using PCOptimizer.System.Diagnostics;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
 using PCOptimizer.System.Storage;
@@ -150,7 +152,55 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] HttpLicenseService_HandlesFreeAndOfflineGracePolicy");
 
-                Console.WriteLine("Summary: 6 passed, 0 failed.");
+                // Phase 2: Isolated JunkCleanerService scan + locked-file handling + clean + HealthCheckService
+                string isolatedJunkDir = Path.Combine(tempRoot, "junk-sandbox");
+                Directory.CreateDirectory(isolatedJunkDir);
+                string fileA = Path.Combine(isolatedJunkDir, "a.tmp");
+                string fileB = Path.Combine(isolatedJunkDir, "b.tmp");
+                string lockedFile = Path.Combine(isolatedJunkDir, "locked.tmp");
+                File.WriteAllBytes(fileA, new byte[1024]);
+                File.WriteAllBytes(fileB, new byte[2048]);
+                File.WriteAllBytes(lockedFile, new byte[512]);
+
+                JunkCleanerService cleaner = new JunkCleanerService(store, logger, isolatedJunkDir);
+                JunkScanReport scan = cleaner.ScanAsync(null, global::System.Threading.CancellationToken.None).Result;
+                if (scan.TotalFileCount != 3 || scan.TotalBytes != 3584)
+                {
+                    Console.WriteLine("  [FAIL] JunkCleanerService scan count/bytes mismatch.");
+                    return 1;
+                }
+
+                using (FileStream lockStream = new FileStream(lockedFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    CleanupExecutionResult cleanRes = cleaner.CleanAsync(
+                        scan.Categories[0].Files,
+                        false,
+                        null,
+                        global::System.Threading.CancellationToken.None).Result;
+
+                    if (cleanRes.DeletedCount != 2 || cleanRes.SkippedCount != 1 || cleanRes.RecoveredBytes != 3072)
+                    {
+                        Console.WriteLine("  [FAIL] JunkCleanerService cleanup/locked-file result mismatch.");
+                        return 1;
+                    }
+                }
+                Console.WriteLine("  [PASS] JunkCleanerService_ScanCleanAndLockedFileHandling");
+
+                HealthCheckService healthSvc = new HealthCheckService(
+                    new CpuMonitorService(),
+                    new MemoryMonitorService(),
+                    new DiskMonitorService(),
+                    cleaner,
+                    logger);
+                HealthCheckReport healthReport = healthSvc.RunHealthCheckAsync(null, global::System.Threading.CancellationToken.None).Result;
+                if (healthReport.Score < 0 || healthReport.Score > 100 || healthReport.Findings.Count == 0)
+                {
+                    Console.WriteLine("  [FAIL] HealthCheckService returned invalid report.");
+                    return 1;
+                }
+                Console.WriteLine("  [PASS] HealthCheckService_ProducesValidScoreAndFindings");
+
+                Console.WriteLine("Summary: 8 passed, 0 failed.");
                 return 0;
             }
             finally

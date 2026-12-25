@@ -37,6 +37,20 @@ namespace PCOptimizer.Core.Tests
         }
 
         [TestMethod]
+        public void ProtectedPathGuard_ProtectsUserAndSystemPaths()
+        {
+            string docsFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "report.docx");
+            string sysFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "kernel32.dll");
+            string browserCreds = @"C:\Users\Test\AppData\Local\Google\Chrome\User Data\Default\Login Data";
+            string safeTemp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "pcopt_test_123.tmp");
+
+            Assert.IsTrue(ProtectedPathGuard.IsProtectedPath(docsFile), "Documents must be protected");
+            Assert.IsTrue(ProtectedPathGuard.IsProtectedPath(sysFile), "System32 must be protected");
+            Assert.IsTrue(ProtectedPathGuard.IsProtectedPath(browserCreds), "Browser Login Data must be protected");
+            Assert.IsTrue(!ProtectedPathGuard.IsProtectedPath(safeTemp), "Temp file should be allowed");
+        }
+
+        [TestMethod]
         public void DashboardService_AggregatesDiskTotalsAndHandlesProviderFailure()
         {
             DashboardService service = new DashboardService(

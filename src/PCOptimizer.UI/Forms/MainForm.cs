@@ -14,35 +14,38 @@ namespace PCOptimizer.UI.Forms
         private readonly IAppLogger _logger;
         private readonly DashboardForm _dashboardView;
         private readonly Panel _sidebar;
-        private readonly Panel _topHeader;
         private readonly Panel _contentHost;
         private readonly Button _btnToggleSidebar;
         private readonly PictureBox _picLogo;
         private readonly Label _lblBrand;
-        private readonly Label _lblVersionFooter;
-        private readonly Label _lblPageTitle;
-        private readonly Label _lblBreadcrumb;
-        private readonly Label _lblStatusPill;
-        private readonly ModernButton _btnHeaderRefresh;
+        private readonly Label _lblTagline;
+        private readonly RoundedCardPanel _proPromoCard;
+        private readonly Label _lblBottomStatus;
+        private readonly Label _lblBottomVersion;
         private readonly ToolTip _sidebarToolTip;
 
         private readonly List<SidebarButton> _navButtons = new List<SidebarButton>();
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
+        private SidebarButton _btnLicense;
         private bool _isSidebarCollapsed;
 
         public MainForm(
             IDashboardService dashboardService,
+            IHealthCheckService healthCheckService,
+            IJunkCleanerService junkCleanerService,
             IUpdateService updateService,
             ILicenseService licenseService,
             IAppLogger logger)
         {
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
+            if (healthCheckService == null) throw new ArgumentNullException("healthCheckService");
+            if (junkCleanerService == null) throw new ArgumentNullException("junkCleanerService");
             if (updateService == null) throw new ArgumentNullException("updateService");
             if (licenseService == null) throw new ArgumentNullException("licenseService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
-            _dashboardView = new DashboardForm(dashboardService, logger);
+            _dashboardView = new DashboardForm(dashboardService, logger, NavigateToModule);
             _sidebarToolTip = new ToolTip();
 
             Text = "PC Optimizer";
@@ -56,8 +59,8 @@ namespace PCOptimizer.UI.Forms
             }
 
             AutoScaleMode = AutoScaleMode.Dpi;
-            MinimumSize = new Size(1024, 660);
-            Size = new Size(1240, 780);
+            MinimumSize = new Size(1080, 680);
+            Size = new Size(1280, 800);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = ThemePalette.MainBackground;
             Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
@@ -76,10 +79,10 @@ namespace PCOptimizer.UI.Forms
 
             Panel brandHeader = new Panel();
             brandHeader.Dock = DockStyle.Top;
-            brandHeader.Height = 64;
+            brandHeader.Height = 72;
 
             _picLogo = new PictureBox();
-            _picLogo.Size = new Size(28, 28);
+            _picLogo.Size = new Size(34, 34);
             _picLogo.SizeMode = PictureBoxSizeMode.Zoom;
             _picLogo.Location = new Point(16, 18);
             _picLogo.Image = LoadEmbeddedLogo();
@@ -90,106 +93,122 @@ namespace PCOptimizer.UI.Forms
             _lblBrand.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             _lblBrand.ForeColor = ThemePalette.TextPrimary;
             _lblBrand.AutoSize = true;
-            _lblBrand.Location = new Point(52, 20);
+            _lblBrand.Location = new Point(56, 16);
+
+            _lblTagline = new Label();
+            _lblTagline.Text = "Clean • Monitor • Optimize";
+            _lblTagline.UseMnemonic = false;
+            _lblTagline.Font = new Font("Segoe UI", 7.8f, FontStyle.Regular);
+            _lblTagline.ForeColor = ThemePalette.TextSecondary;
+            _lblTagline.AutoSize = true;
+            _lblTagline.Location = new Point(57, 38);
 
             _btnToggleSidebar = new Button();
             _btnToggleSidebar.Text = "≡";
-            _btnToggleSidebar.Font = new Font("Segoe UI", 13f, FontStyle.Bold);
+            _btnToggleSidebar.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             _btnToggleSidebar.ForeColor = ThemePalette.TextSecondary;
             _btnToggleSidebar.BackColor = ThemePalette.SidebarBackground;
             _btnToggleSidebar.FlatStyle = FlatStyle.Flat;
             _btnToggleSidebar.FlatAppearance.BorderSize = 0;
-            _btnToggleSidebar.Size = new Size(34, 34);
-            _btnToggleSidebar.Location = new Point(190, 15);
+            _btnToggleSidebar.Size = new Size(30, 30);
+            _btnToggleSidebar.Location = new Point(196, 20);
             _btnToggleSidebar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _btnToggleSidebar.Cursor = Cursors.Hand;
             _btnToggleSidebar.Click += delegate { ToggleSidebar(); };
 
             brandHeader.Controls.Add(_picLogo);
             brandHeader.Controls.Add(_lblBrand);
+            brandHeader.Controls.Add(_lblTagline);
             brandHeader.Controls.Add(_btnToggleSidebar);
 
-            Panel footerPanel = new Panel();
-            footerPanel.Dock = DockStyle.Bottom;
-            footerPanel.Height = 44;
-            footerPanel.Padding = new Padding(16, 0, 16, 0);
+            // Bottom Pro Upgrade Card inside Sidebar
+            Panel promoWrapper = new Panel();
+            promoWrapper.Dock = DockStyle.Bottom;
+            promoWrapper.Height = 132;
+            promoWrapper.Padding = new Padding(12, 8, 12, 12);
 
-            _lblVersionFooter = new Label();
-            _lblVersionFooter.Text = string.Format("v0.1.0 • {0}", Environment.Is64BitProcess ? "x64" : "x86");
-            _lblVersionFooter.UseMnemonic = false;
-            _lblVersionFooter.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
-            _lblVersionFooter.ForeColor = ThemePalette.TextSecondary;
-            _lblVersionFooter.Dock = DockStyle.Fill;
-            _lblVersionFooter.TextAlign = ContentAlignment.MiddleLeft;
-            footerPanel.Controls.Add(_lblVersionFooter);
+            _proPromoCard = new RoundedCardPanel();
+            _proPromoCard.Dock = DockStyle.Fill;
+            _proPromoCard.CardBackColor = ThemePalette.LightBlue;
+            _proPromoCard.BorderColor = Color.FromArgb(0xD0, 0xE3, 0xFF);
+            _proPromoCard.Padding = new Padding(12);
 
-            // Main area (Top header + content host)
+            Label lblProTitle = new Label();
+            lblProTitle.Text = "PC Optimizer Pro";
+            lblProTitle.UseMnemonic = false;
+            lblProTitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            lblProTitle.ForeColor = ThemePalette.TextPrimary;
+            lblProTitle.AutoSize = true;
+            lblProTitle.Location = new Point(12, 12);
+
+            Label lblProDesc = new Label();
+            lblProDesc.Text = "Unlock advanced tools, automation and detailed reports.";
+            lblProDesc.UseMnemonic = false;
+            lblProDesc.Font = new Font("Segoe UI", 7.8f, FontStyle.Regular);
+            lblProDesc.ForeColor = ThemePalette.TextSecondary;
+            lblProDesc.Location = new Point(12, 34);
+            lblProDesc.Size = new Size(184, 30);
+
+            ModernButton btnUpgrade = new ModernButton();
+            btnUpgrade.Text = "Upgrade to Pro  ->";
+            btnUpgrade.Variant = ModernButtonVariant.Primary;
+            btnUpgrade.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            btnUpgrade.Location = new Point(12, 70);
+            btnUpgrade.Size = new Size(186, 30);
+            btnUpgrade.Click += delegate { if (_btnLicense != null) ActivateNavItem(_btnLicense); };
+
+            _proPromoCard.Controls.Add(lblProTitle);
+            _proPromoCard.Controls.Add(lblProDesc);
+            _proPromoCard.Controls.Add(btnUpgrade);
+            promoWrapper.Controls.Add(_proPromoCard);
+
+            // Main area + Bottom Status Bar
             Panel mainContainer = new Panel();
             mainContainer.Dock = DockStyle.Fill;
             mainContainer.BackColor = ThemePalette.MainBackground;
-
-            _topHeader = new Panel();
-            _topHeader.Dock = DockStyle.Top;
-            _topHeader.Height = 64;
-            _topHeader.BackColor = ThemePalette.Surface;
-
-            Panel headerBorder = new Panel();
-            headerBorder.Dock = DockStyle.Bottom;
-            headerBorder.Height = 1;
-            headerBorder.BackColor = ThemePalette.Border;
-
-            _lblBreadcrumb = new Label();
-            _lblBreadcrumb.Text = "PC Optimizer  /  Dashboard";
-            _lblBreadcrumb.UseMnemonic = false;
-            _lblBreadcrumb.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
-            _lblBreadcrumb.ForeColor = ThemePalette.TextSecondary;
-            _lblBreadcrumb.AutoSize = true;
-            _lblBreadcrumb.Location = new Point(24, 10);
-
-            _lblPageTitle = new Label();
-            _lblPageTitle.Text = "Dashboard";
-            _lblPageTitle.UseMnemonic = false;
-            _lblPageTitle.Font = new Font("Segoe UI", 13.5f, FontStyle.Bold);
-            _lblPageTitle.ForeColor = ThemePalette.TextPrimary;
-            _lblPageTitle.AutoSize = true;
-            _lblPageTitle.Location = new Point(24, 27);
-
-            _btnHeaderRefresh = new ModernButton();
-            _btnHeaderRefresh.Text = "Refresh";
-            _btnHeaderRefresh.Variant = ModernButtonVariant.Secondary;
-            _btnHeaderRefresh.Size = new Size(92, 32);
-            _btnHeaderRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnHeaderRefresh.Location = new Point(_topHeader.Width - 116, 16);
-            _btnHeaderRefresh.Click += delegate { _dashboardView.TriggerManualRefresh(); };
-
-            _lblStatusPill = new Label();
-            _lblStatusPill.Text = "  ● Live Monitoring  ";
-            _lblStatusPill.UseMnemonic = false;
-            _lblStatusPill.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-            _lblStatusPill.ForeColor = ThemePalette.SuccessGreen;
-            _lblStatusPill.BackColor = ThemePalette.SuccessLight;
-            _lblStatusPill.AutoSize = true;
-            _lblStatusPill.Padding = new Padding(6, 4, 6, 4);
-            _lblStatusPill.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _lblStatusPill.Location = new Point(_topHeader.Width - 266, 20);
-
-            _topHeader.Controls.Add(headerBorder);
-            _topHeader.Controls.Add(_lblBreadcrumb);
-            _topHeader.Controls.Add(_lblPageTitle);
-            _topHeader.Controls.Add(_lblStatusPill);
-            _topHeader.Controls.Add(_btnHeaderRefresh);
 
             _contentHost = new Panel();
             _contentHost.Dock = DockStyle.Fill;
             _contentHost.BackColor = ThemePalette.MainBackground;
 
+            Panel bottomStatusBar = new Panel();
+            bottomStatusBar.Dock = DockStyle.Bottom;
+            bottomStatusBar.Height = 32;
+            bottomStatusBar.BackColor = ThemePalette.Surface;
+
+            Panel bottomBorder = new Panel();
+            bottomBorder.Dock = DockStyle.Top;
+            bottomBorder.Height = 1;
+            bottomBorder.BackColor = ThemePalette.Border;
+
+            _lblBottomStatus = new Label();
+            _lblBottomStatus.Text = "  ●  All Systems Normal";
+            _lblBottomStatus.UseMnemonic = false;
+            _lblBottomStatus.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
+            _lblBottomStatus.ForeColor = ThemePalette.SuccessGreen;
+            _lblBottomStatus.AutoSize = true;
+            _lblBottomStatus.Location = new Point(18, 8);
+
+            _lblBottomVersion = new Label();
+            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0})", Environment.Is64BitProcess ? "x64" : "x86");
+            _lblBottomVersion.UseMnemonic = false;
+            _lblBottomVersion.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
+            _lblBottomVersion.ForeColor = ThemePalette.TextSecondary;
+            _lblBottomVersion.AutoSize = true;
+            _lblBottomVersion.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _lblBottomVersion.Location = new Point(bottomStatusBar.Width - 190, 8);
+
+            bottomStatusBar.Controls.Add(bottomBorder);
+            bottomStatusBar.Controls.Add(_lblBottomStatus);
+            bottomStatusBar.Controls.Add(_lblBottomVersion);
+
             mainContainer.Controls.Add(_contentHost);
-            mainContainer.Controls.Add(_topHeader);
+            mainContainer.Controls.Add(bottomStatusBar);
 
             Controls.Add(mainContainer);
             Controls.Add(_sidebar);
 
-            // Navigation items (added bottom-up for DockStyle.Top)
+            // Views
             Control settingsView = new SettingsControl(_logger, updateService);
             Control licenseView = new LicenseControl(licenseService, _logger);
             Control toolsView = new PlaceholderModuleControl(
@@ -207,7 +226,7 @@ namespace PCOptimizer.UI.Forms
             Control startupView = new PlaceholderModuleControl(
                 AppIconKind.Startup,
                 "Startup Manager",
-                "PHASE 4",
+                "PHASE 3",
                 "Inspect Windows startup entries, scheduled tasks, and publisher info with reversible enable/disable controls.",
                 new[] { "Registry & Startup folder discovery", "Publisher & impact inspection", "Reversible enable/disable with confirmation" });
             Control ramView = new PlaceholderModuleControl(
@@ -216,34 +235,44 @@ namespace PCOptimizer.UI.Forms
                 "PHASE 3",
                 "Monitor physical, cached, and per-process memory usage with optional standby-list purge when justified.",
                 new[] { "Top RAM-consuming processes", "Memory history & usage alerts", "Optional standby-list purge with warning" });
-            Control cleanerView = new PlaceholderModuleControl(
-                AppIconKind.Cleaner,
-                "Junk Cleaner",
-                "PHASE 2",
-                "Safe scan-first, preview-before-delete cleanup for temporary files, caches, and Recycle Bin.",
-                new[] { "User Temp, Windows Temp & Recycle Bin", "Browser & Thumbnail caches with preview", "Protected folder exclusions & detailed report" });
+            Control cleanerView = new CleanerForm(junkCleanerService, _logger);
+            Control healthCheckView = new HealthCheckForm(healthCheckService, _logger);
 
             SidebarButton btnSettings = AddNavItem(AppIconKind.Settings, "Settings", settingsView);
-            SidebarButton btnLicense = AddNavItem(AppIconKind.License, "License", licenseView);
+            _btnLicense = AddNavItem(AppIconKind.License, "License", licenseView);
             SidebarButton btnTools = AddNavItem(AppIconKind.Tools, "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem(AppIconKind.Disk, "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem(AppIconKind.Startup, "Startup Manager", startupView);
             SidebarButton btnRam = AddNavItem(AppIconKind.Ram, "RAM Optimizer", ramView);
             SidebarButton btnCleaner = AddNavItem(AppIconKind.Cleaner, "Junk Cleaner", cleanerView);
+            SidebarButton btnHealthCheck = AddNavItem(AppIconKind.ShieldCheck, "PC Health Check", healthCheckView);
             SidebarButton btnDashboard = AddNavItem(AppIconKind.Dashboard, "Dashboard", _dashboardView);
 
-            _sidebar.Controls.Add(footerPanel);
+            _sidebar.Controls.Add(promoWrapper);
             _sidebar.Controls.Add(btnSettings);
-            _sidebar.Controls.Add(btnLicense);
+            _sidebar.Controls.Add(_btnLicense);
             _sidebar.Controls.Add(btnTools);
             _sidebar.Controls.Add(btnDisk);
             _sidebar.Controls.Add(btnStartup);
             _sidebar.Controls.Add(btnRam);
             _sidebar.Controls.Add(btnCleaner);
+            _sidebar.Controls.Add(btnHealthCheck);
             _sidebar.Controls.Add(btnDashboard);
             _sidebar.Controls.Add(brandHeader);
 
             ActivateNavItem(btnDashboard);
+        }
+
+        public void NavigateToModule(string moduleName)
+        {
+            for (int i = 0; i < _navButtons.Count; i++)
+            {
+                if (string.Equals(_navButtons[i].LabelText, moduleName, StringComparison.OrdinalIgnoreCase))
+                {
+                    ActivateNavItem(_navButtons[i]);
+                    return;
+                }
+            }
         }
 
         private SidebarButton AddNavItem(AppIconKind icon, string label, Control view)
@@ -263,13 +292,8 @@ namespace PCOptimizer.UI.Forms
                 _navButtons[i].IsActive = (_navButtons[i] == selected);
             }
 
-            _lblPageTitle.Text = selected.LabelText;
-            _lblBreadcrumb.Text = "PC Optimizer  /  " + selected.LabelText;
-
             Control nextView = _views[selected];
             bool isDashboard = (nextView == _dashboardView);
-            _btnHeaderRefresh.Visible = isDashboard;
-            _lblStatusPill.Text = isDashboard ? "  ● Live Monitoring  " : "  ● Standard User  ";
 
             _contentHost.SuspendLayout();
             try
@@ -301,8 +325,9 @@ namespace PCOptimizer.UI.Forms
             _sidebar.Width = _isSidebarCollapsed ? 68 : 236;
             _picLogo.Visible = !_isSidebarCollapsed;
             _lblBrand.Visible = !_isSidebarCollapsed;
-            _lblVersionFooter.Visible = !_isSidebarCollapsed;
-            _btnToggleSidebar.Location = _isSidebarCollapsed ? new Point(17, 15) : new Point(190, 15);
+            _lblTagline.Visible = !_isSidebarCollapsed;
+            _proPromoCard.Visible = !_isSidebarCollapsed;
+            _btnToggleSidebar.Location = _isSidebarCollapsed ? new Point(19, 20) : new Point(196, 20);
 
             for (int i = 0; i < _navButtons.Count; i++)
             {

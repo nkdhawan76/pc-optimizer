@@ -7,6 +7,8 @@ using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
 using PCOptimizer.Infrastructure.Updates;
+using PCOptimizer.System.Cleanup;
+using PCOptimizer.System.Diagnostics;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
 using PCOptimizer.System.Storage;
@@ -59,6 +61,14 @@ namespace PCOptimizer.UI
                 cleanupHistory,
                 logger);
 
+            IJunkCleanerService junkCleanerService = new JunkCleanerService(cleanupHistory, logger);
+            IHealthCheckService healthCheckService = new HealthCheckService(
+                cpuMonitor,
+                memoryMonitor,
+                diskMonitor,
+                junkCleanerService,
+                logger);
+
             IUpdateService updateService = new GitHubReleaseUpdateService(
                 "0.1.0",
                 new Sha256HashVerifier(),
@@ -72,7 +82,13 @@ namespace PCOptimizer.UI
                 logger,
                 7);
 
-            using (MainForm mainForm = new MainForm(dashboardService, updateService, licenseService, logger))
+            using (MainForm mainForm = new MainForm(
+                dashboardService,
+                healthCheckService,
+                junkCleanerService,
+                updateService,
+                licenseService,
+                logger))
             {
                 Application.Run(mainForm);
             }

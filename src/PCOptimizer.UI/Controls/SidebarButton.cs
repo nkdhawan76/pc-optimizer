@@ -20,7 +20,7 @@ namespace PCOptimizer.UI.Controls
 
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
-            Height = 44;
+            Height = 40;
             Dock = DockStyle.Top;
             Cursor = Cursors.Hand;
             Text = label;
@@ -70,12 +70,12 @@ namespace PCOptimizer.UI.Controls
             g.Clear(ThemePalette.SidebarBackground);
 
             Color itemBack = _isActive
-                ? ThemePalette.LightBlue
+                ? ThemePalette.PrimaryBlue
                 : (_isHovered ? ThemePalette.HoverBlue : ThemePalette.SidebarBackground);
-            Color fg = _isActive ? ThemePalette.PrimaryBlue : ThemePalette.TextPrimary;
-            Color iconColor = _isActive ? ThemePalette.PrimaryBlue : ThemePalette.TextSecondary;
+            Color fg = _isActive ? ThemePalette.White : ThemePalette.TextPrimary;
+            Color iconColor = _isActive ? ThemePalette.White : ThemePalette.TextSecondary;
 
-            Rectangle pillRect = new Rectangle(10, 3, Width - 20, Height - 6);
+            Rectangle pillRect = new Rectangle(12, 2, Width - 24, Height - 4);
             if (pillRect.Width > 8 && pillRect.Height > 8)
             {
                 using (GraphicsPath path = CreateRounded(pillRect, 8))
@@ -85,27 +85,19 @@ namespace PCOptimizer.UI.Controls
                 }
             }
 
-            if (_isActive)
-            {
-                using (SolidBrush bar = new SolidBrush(ThemePalette.PrimaryBlue))
-                {
-                    g.FillRectangle(bar, 10, 10, 3, Height - 20);
-                }
-            }
-
             if (_isCollapsed)
             {
-                Rectangle iconRect = new Rectangle((Width - 18) / 2, (Height - 18) / 2, 18, 18);
+                Rectangle iconRect = new Rectangle((Width - 17) / 2, (Height - 17) / 2, 17, 17);
                 VectorIcons.DrawIcon(g, _iconKind, iconRect, iconColor, 1.75f);
             }
             else
             {
-                Rectangle iconRect = new Rectangle(22, (Height - 18) / 2, 18, 18);
+                Rectangle iconRect = new Rectangle(24, (Height - 17) / 2, 17, 17);
                 VectorIcons.DrawIcon(g, _iconKind, iconRect, iconColor, 1.75f);
 
-                using (Font f = new Font("Segoe UI", 9.5f, _isActive ? FontStyle.Bold : FontStyle.Regular))
+                using (Font f = new Font("Segoe UI", 9.3f, _isActive ? FontStyle.Bold : FontStyle.Regular))
                 {
-                    Rectangle textRect = new Rectangle(50, 0, Width - 62, Height);
+                    Rectangle textRect = new Rectangle(50, 0, Width - 78, Height);
                     TextRenderer.DrawText(
                         g,
                         _label,
@@ -113,6 +105,19 @@ namespace PCOptimizer.UI.Controls
                         textRect,
                         fg,
                         TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                }
+
+                if (_isActive)
+                {
+                    using (Pen chev = new Pen(ThemePalette.White, 1.8f))
+                    {
+                        chev.StartCap = LineCap.Round;
+                        chev.EndCap = LineCap.Round;
+                        int cx = Width - 26;
+                        int cy = Height / 2;
+                        g.DrawLine(chev, cx - 3, cy - 4, cx + 1, cy);
+                        g.DrawLine(chev, cx + 1, cy, cx - 3, cy + 4);
+                    }
                 }
             }
         }
