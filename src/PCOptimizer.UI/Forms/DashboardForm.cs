@@ -85,7 +85,7 @@ namespace PCOptimizer.UI.Forms
             InitializeLayout();
 
             _refreshTimer = new Timer();
-            _refreshTimer.Interval = 1200;
+            _refreshTimer.Interval = 1000;
             _refreshTimer.Tick += delegate { RefreshDashboardAsync(); };
         }
 
@@ -252,11 +252,23 @@ namespace PCOptimizer.UI.Forms
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Fill;
             card.Margin = new Padding(0, 0, 8, 0);
-            card.Padding = new Padding(14);
+            card.Padding = new Padding(12);
+
+            TableLayoutPanel layout = new TableLayoutPanel();
+            layout.Dock = DockStyle.Fill;
+            layout.ColumnCount = 2;
+            layout.RowCount = 1;
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 136f));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
             _healthGauge = new HealthGaugeControl();
-            _healthGauge.Location = new Point(12, 18);
-            _healthGauge.Size = new Size(134, 134);
+            _healthGauge.Dock = DockStyle.Fill;
+
+            TableLayoutPanel rightStack = new TableLayoutPanel();
+            rightStack.Dock = DockStyle.Fill;
+            rightStack.ColumnCount = 1;
+            rightStack.RowCount = 6;
+            rightStack.Padding = new Padding(6, 2, 0, 2);
 
             _lblGaugeBadge = new Label();
             _lblGaugeBadge.Text = "Healthy";
@@ -266,40 +278,50 @@ namespace PCOptimizer.UI.Forms
             _lblGaugeBadge.BackColor = ThemePalette.SuccessLight;
             _lblGaugeBadge.AutoSize = true;
             _lblGaugeBadge.Padding = new Padding(8, 3, 8, 3);
-            _lblGaugeBadge.Location = new Point(156, 16);
 
             _lblGaugeDesc = new Label();
-            _lblGaugeDesc.Text = "Live system health summary.";
+            _lblGaugeDesc.Text = "Base 100 - deductions:";
             _lblGaugeDesc.UseMnemonic = false;
-            _lblGaugeDesc.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
+            _lblGaugeDesc.AutoEllipsis = true;
+            _lblGaugeDesc.Font = new Font("Segoe UI", 8f, FontStyle.Regular);
             _lblGaugeDesc.ForeColor = ThemePalette.TextSecondary;
-            _lblGaugeDesc.Location = new Point(156, 44);
-            _lblGaugeDesc.Size = new Size(165, 22);
+            _lblGaugeDesc.Dock = DockStyle.Fill;
 
-            _lblCheckCpu = CreateCheckLine("● System Performance", 156, 70);
-            _lblCheckStorage = CreateCheckLine("● Storage Health", 156, 92);
-            _lblCheckMemory = CreateCheckLine("● Memory Pressure", 156, 114);
-            _lblCheckCleanup = CreateCheckLine("● Cleanup Status", 156, 136);
+            _lblCheckCpu = CreateCheckLine("● CPU: --");
+            _lblCheckStorage = CreateCheckLine("● Disk: --");
+            _lblCheckMemory = CreateCheckLine("● RAM: --");
+            _lblCheckCleanup = CreateCheckLine("● Cleanup: --");
 
-            card.Controls.Add(_healthGauge);
-            card.Controls.Add(_lblGaugeBadge);
-            card.Controls.Add(_lblGaugeDesc);
-            card.Controls.Add(_lblCheckCpu);
-            card.Controls.Add(_lblCheckStorage);
-            card.Controls.Add(_lblCheckMemory);
-            card.Controls.Add(_lblCheckCleanup);
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Absolute, 20f));
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
+            rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 25f));
+
+            rightStack.Controls.Add(_lblGaugeBadge, 0, 0);
+            rightStack.Controls.Add(_lblGaugeDesc, 0, 1);
+            rightStack.Controls.Add(_lblCheckCpu, 0, 2);
+            rightStack.Controls.Add(_lblCheckStorage, 0, 3);
+            rightStack.Controls.Add(_lblCheckMemory, 0, 4);
+            rightStack.Controls.Add(_lblCheckCleanup, 0, 5);
+
+            layout.Controls.Add(_healthGauge, 0, 0);
+            layout.Controls.Add(rightStack, 1, 0);
+            card.Controls.Add(layout);
             return card;
         }
 
-        private static Label CreateCheckLine(string text, int x, int y)
+        private static Label CreateCheckLine(string text)
         {
             Label lbl = new Label();
             lbl.Text = text;
             lbl.UseMnemonic = false;
-            lbl.Font = new Font("Segoe UI", 8.3f, FontStyle.Regular);
+            lbl.AutoEllipsis = true;
+            lbl.Font = new Font("Segoe UI", 8f, FontStyle.Regular);
             lbl.ForeColor = ThemePalette.TextPrimary;
-            lbl.AutoSize = true;
-            lbl.Location = new Point(x, y);
+            lbl.Dock = DockStyle.Fill;
+            lbl.TextAlign = ContentAlignment.MiddleLeft;
             return lbl;
         }
 
@@ -486,7 +508,7 @@ namespace PCOptimizer.UI.Forms
             grid.Dock = DockStyle.Fill;
             grid.ColumnCount = 2;
             grid.RowCount = 7;
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 132f));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118f));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
             _lblOsValue = AddInfoRow(grid, 0, "Operating System");
@@ -553,7 +575,7 @@ namespace PCOptimizer.UI.Forms
 
             tiles.Controls.Add(CreateQuickTile("Run\nCleaner", AppIconKind.Cleaner, ThemePalette.PrimaryBlue, ThemePalette.LightBlue, "Junk Cleaner"), 0, 0);
             tiles.Controls.Add(CreateQuickTile("Health\nCheck", AppIconKind.ShieldCheck, ThemePalette.SuccessGreen, ThemePalette.SuccessLight, "PC Health Check"), 1, 0);
-            tiles.Controls.Add(CreateQuickTile("RAM\nManager", AppIconKind.Ram, Color.FromArgb(0x8B, 0x5C, 0xF6), Color.FromArgb(0xF3, 0xEE, 0xFE), "RAM Optimizer"), 2, 0);
+            tiles.Controls.Add(CreateQuickTile("RAM\nManager", AppIconKind.Ram, Color.FromArgb(0x8B, 0x5C, 0xF6), Color.FromArgb(0xF3, 0xEE, 0xFE), "RAM Manager"), 2, 0);
             tiles.Controls.Add(CreateQuickTile("App\nSettings", AppIconKind.Settings, ThemePalette.TextPrimary, ThemePalette.SubtleSurface, "Settings"), 3, 0);
 
             card.Controls.Add(tiles);
@@ -752,15 +774,34 @@ namespace PCOptimizer.UI.Forms
             double ram = snapshot.Memory != null ? snapshot.Memory.UsagePercent : 0;
             double disk = snapshot.TotalDiskUsagePercent;
 
-            int score = 100;
-            if (cpu >= 85) score -= 15;
-            if (ram >= 90) score -= 20;
-            else if (ram >= 78) score -= 10;
-            if (disk >= 92) score -= 20;
-            else if (disk >= 82) score -= 10;
-            if (score < 0) score = 0;
+            int cpuDeduct = cpu >= 85 ? 15 : 0;
+            int ramDeduct = ram >= 90 ? 20 : (ram >= 78 ? 10 : 0);
+            int diskDeduct = disk >= 92 ? 20 : (disk >= 82 ? 10 : 0);
+            int score = Math.Max(0, 100 - cpuDeduct - ramDeduct - diskDeduct);
 
             _healthGauge.Score = score;
+            _lblGaugeDesc.Text = (cpuDeduct + ramDeduct + diskDeduct) == 0
+                ? "Base 100 • 0 pts deducted"
+                : string.Format(CultureInfo.InvariantCulture, "Base 100 • -{0} pts deducted", cpuDeduct + ramDeduct + diskDeduct);
+
+            _lblCheckCpu.Text = cpuDeduct > 0
+                ? string.Format(CultureInfo.InvariantCulture, "● CPU {0:0.0}% (-{1} pts)", cpu, cpuDeduct)
+                : string.Format(CultureInfo.InvariantCulture, "● CPU {0:0.0}% (0 pts)", cpu);
+            _lblCheckCpu.ForeColor = cpuDeduct == 0 ? ThemePalette.SuccessGreen : ThemePalette.WarningAmber;
+
+            _lblCheckMemory.Text = ramDeduct > 0
+                ? string.Format(CultureInfo.InvariantCulture, "● RAM {0:0.0}% (-{1} pts)", ram, ramDeduct)
+                : string.Format(CultureInfo.InvariantCulture, "● RAM {0:0.0}% (0 pts)", ram);
+            _lblCheckMemory.ForeColor = ramDeduct == 0 ? ThemePalette.SuccessGreen : (ram >= 90 ? ThemePalette.DangerRed : ThemePalette.WarningAmber);
+
+            _lblCheckStorage.Text = diskDeduct > 0
+                ? string.Format(CultureInfo.InvariantCulture, "● Disk {0:0.0}% (-{1} pts)", disk, diskDeduct)
+                : string.Format(CultureInfo.InvariantCulture, "● Disk {0:0.0}% (0 pts)", disk);
+            _lblCheckStorage.ForeColor = diskDeduct == 0 ? ThemePalette.SuccessGreen : (disk >= 92 ? ThemePalette.DangerRed : ThemePalette.WarningAmber);
+
+            bool hasCleanup = snapshot.LastCleanup != null && snapshot.LastCleanup.HasRun;
+            _lblCheckCleanup.Text = hasCleanup ? "● Cleanup: Completed" : "● Cleanup: Never run";
+            _lblCheckCleanup.ForeColor = hasCleanup ? ThemePalette.SuccessGreen : ThemePalette.WarningAmber;
             if (score >= 85)
             {
                 _lblGaugeBadge.Text = "Excellent";
@@ -788,10 +829,6 @@ namespace PCOptimizer.UI.Forms
                 _lblTopHealthPill.ForeColor = ThemePalette.DangerRed;
                 _lblTopHealthPill.BackColor = ThemePalette.DangerLight;
             }
-
-            _lblCheckCpu.ForeColor = cpu < 85 ? ThemePalette.SuccessGreen : ThemePalette.WarningAmber;
-            _lblCheckStorage.ForeColor = disk < 85 ? ThemePalette.SuccessGreen : ThemePalette.WarningAmber;
-            _lblCheckMemory.ForeColor = ram < 80 ? ThemePalette.SuccessGreen : ThemePalette.WarningAmber;
 
             if (snapshot.Cpu != null)
             {
@@ -831,8 +868,8 @@ namespace PCOptimizer.UI.Forms
             {
                 _lblOsValue.Text = snapshot.OsInfo.WindowsProductName;
                 _lblVersionValue.Text = string.IsNullOrEmpty(snapshot.OsInfo.DisplayVersion)
-                    ? string.Format(CultureInfo.InvariantCulture, "{0} (Build {1})", snapshot.OsInfo.WindowsVersion, snapshot.OsInfo.BuildNumber)
-                    : string.Format(CultureInfo.InvariantCulture, "{0} ({1}, Build {2})", snapshot.OsInfo.DisplayVersion, snapshot.OsInfo.WindowsVersion, snapshot.OsInfo.BuildNumber);
+                    ? string.Format(CultureInfo.InvariantCulture, "Build {0}", snapshot.OsInfo.BuildNumber)
+                    : string.Format(CultureInfo.InvariantCulture, "{0} (Build {1})", snapshot.OsInfo.DisplayVersion, snapshot.OsInfo.BuildNumber);
                 _lblArchValue.Text = snapshot.OsInfo.OsArchitectureLabel;
                 _lblUptimeValue.Text = ByteFormatter.FormatUptime(snapshot.OsInfo.SystemUptime);
                 _lblDeviceTypeValue.Text = snapshot.OsInfo.FormFactor ?? "Desktop";
@@ -879,6 +916,7 @@ namespace PCOptimizer.UI.Forms
                     lblName.ForeColor = ThemePalette.TextPrimary;
                     lblName.Location = new Point(10, 10);
                     lblName.Size = new Size(146, 18);
+                    _infoTip.SetToolTip(lblName, lblName.Text);
 
                     Label lblCap = new Label();
                     lblCap.Text = string.Format(

@@ -12,7 +12,7 @@ namespace PCOptimizer.UI.Controls
         private readonly List<double> _cpuSamples = new List<double>();
         private readonly List<double> _ramSamples = new List<double>();
         private readonly List<double> _diskSamples = new List<double>();
-        private const int MaxSamples = 32;
+        private const int MaxSamples = 60;
 
         public static readonly Color CpuColor = ThemePalette.PrimaryBlue;
         public static readonly Color RamColor = ThemePalette.SuccessGreen;
