@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 using PCOptimizer.Core.Interfaces;
 using PCOptimizer.UI.Controls;
@@ -14,6 +16,7 @@ namespace PCOptimizer.UI.Forms
         private readonly Panel _sidebar;
         private readonly Panel _contentHost;
         private readonly Button _btnToggleSidebar;
+        private readonly PictureBox _picLogo;
         private readonly Label _lblBrand;
         private readonly List<SidebarButton> _navButtons = new List<SidebarButton>();
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
@@ -34,6 +37,14 @@ namespace PCOptimizer.UI.Forms
             _dashboardView = new DashboardForm(dashboardService, logger);
 
             Text = "PC Optimizer";
+            try
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch
+            {
+                // Ignore if executable icon cannot be extracted.
+            }
             MinimumSize = new Size(960, 620);
             Size = new Size(1160, 740);
             StartPosition = FormStartPosition.CenterScreen;
@@ -56,12 +67,18 @@ namespace PCOptimizer.UI.Forms
             brandHeader.Height = 60;
             brandHeader.Padding = new Padding(12, 12, 12, 8);
 
+            _picLogo = new PictureBox();
+            _picLogo.Size = new Size(26, 26);
+            _picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            _picLogo.Location = new Point(14, 17);
+            _picLogo.Image = LoadEmbeddedLogo();
+
             _lblBrand = new Label();
             _lblBrand.Text = "PC Optimizer";
-            _lblBrand.Font = new Font("Segoe UI", 12.5f, FontStyle.Bold);
+            _lblBrand.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             _lblBrand.ForeColor = ThemePalette.PrimaryBlue;
             _lblBrand.AutoSize = true;
-            _lblBrand.Location = new Point(14, 18);
+            _lblBrand.Location = new Point(46, 18);
 
             _btnToggleSidebar = new Button();
             _btnToggleSidebar.Text = "≡";
@@ -76,6 +93,7 @@ namespace PCOptimizer.UI.Forms
             _btnToggleSidebar.Cursor = Cursors.Hand;
             _btnToggleSidebar.Click += delegate { ToggleSidebar(); };
 
+            brandHeader.Controls.Add(_picLogo);
             brandHeader.Controls.Add(_lblBrand);
             brandHeader.Controls.Add(_btnToggleSidebar);
 
@@ -162,6 +180,7 @@ namespace PCOptimizer.UI.Forms
         {
             _isSidebarCollapsed = !_isSidebarCollapsed;
             _sidebar.Width = _isSidebarCollapsed ? 64 : 224;
+            _picLogo.Visible = !_isSidebarCollapsed;
             _lblBrand.Visible = !_isSidebarCollapsed;
             _btnToggleSidebar.Location = _isSidebarCollapsed ? new Point(15, 13) : new Point(176, 13);
 
@@ -169,6 +188,26 @@ namespace PCOptimizer.UI.Forms
             {
                 _navButtons[i].IsCollapsed = _isSidebarCollapsed;
             }
+        }
+
+        private static Image LoadEmbeddedLogo()
+        {
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                using (Stream stream = asm.GetManifestResourceStream("PCOptimizer.UI.Assets.logo.png"))
+                {
+                    if (stream != null)
+                    {
+                        return Image.FromStream(stream);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore if embedded logo cannot be loaded.
+            }
+            return null;
         }
     }
 }

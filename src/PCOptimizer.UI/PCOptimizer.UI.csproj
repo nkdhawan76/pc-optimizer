@@ -11,6 +11,7 @@
     <AssemblyName>PCOptimizer</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <FrameworkPathOverride Condition="'$(FrameworkPathOverride)' == '' and !Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8')">$(SystemRoot)\Microsoft.NET\Framework\v4.0.30319</FrameworkPathOverride>
   </PropertyGroup>
@@ -84,6 +85,8 @@
     <Compile Include="Forms\SettingsControl.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="Assets\logo.png" />
+    <None Include="Assets\app.ico" />
     <None Include="App.config" />
     <None Include="app.manifest" />
   </ItemGroup>
