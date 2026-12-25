@@ -29,6 +29,8 @@ namespace PCOptimizer.UI.Forms
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
         private SidebarButton _btnLicense;
         private bool _isSidebarCollapsed;
+        private int _targetSidebarWidth = 236;
+        private readonly Timer _sidebarAnimTimer;
 
         public MainForm(
             IDashboardService dashboardService,
@@ -59,6 +61,9 @@ namespace PCOptimizer.UI.Forms
             _dashboardView = new DashboardForm(dashboardService, logger, NavigateToModule);
             _ramView = new RamOptimizerForm(ramOptimizerService, logger);
             _sidebarToolTip = new ToolTip();
+            _sidebarAnimTimer = new Timer();
+            _sidebarAnimTimer.Interval = 15;
+            _sidebarAnimTimer.Tick += OnSidebarAnimTick;
 
             Text = "PC Optimizer";
             try
@@ -116,16 +121,28 @@ namespace PCOptimizer.UI.Forms
             _lblTagline.Location = new Point(57, 38);
 
             _btnToggleSidebar = new Button();
-            _btnToggleSidebar.Text = "≡";
-            _btnToggleSidebar.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+            _btnToggleSidebar.Text = string.Empty;
             _btnToggleSidebar.ForeColor = ThemePalette.TextSecondary;
-            _btnToggleSidebar.BackColor = ThemePalette.SidebarBackground;
+            _btnToggleSidebar.BackColor = ThemePalette.SubtleSurface;
             _btnToggleSidebar.FlatStyle = FlatStyle.Flat;
             _btnToggleSidebar.FlatAppearance.BorderSize = 0;
             _btnToggleSidebar.Size = new Size(30, 30);
             _btnToggleSidebar.Location = new Point(196, 20);
             _btnToggleSidebar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _btnToggleSidebar.Cursor = Cursors.Hand;
+            _sidebarToolTip.SetToolTip(_btnToggleSidebar, "Collapse / Expand Sidebar");
+            _btnToggleSidebar.Paint += delegate(object s, PaintEventArgs e)
+            {
+                e.Graphics.SmoothingMode = global::System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (Pen p = new Pen(ThemePalette.TextPrimary, 1.8f))
+                {
+                    p.StartCap = global::System.Drawing.Drawing2D.LineCap.Round;
+                    p.EndCap = global::System.Drawing.Drawing2D.LineCap.Round;
+                    e.Graphics.DrawLine(p, 7, 10, 22, 10);
+                    e.Graphics.DrawLine(p, 7, 15, 22, 15);
+                    e.Graphics.DrawLine(p, 7, 20, 22, 20);
+                }
+            };
             _btnToggleSidebar.Click += delegate { ToggleSidebar(); };
 
             brandHeader.Controls.Add(_picLogo);
@@ -206,9 +223,9 @@ namespace PCOptimizer.UI.Forms
             _lblBottomVersion.UseMnemonic = false;
             _lblBottomVersion.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
             _lblBottomVersion.ForeColor = ThemePalette.TextSecondary;
+            _lblBottomVersion.Dock = DockStyle.Right;
             _lblBottomVersion.AutoSize = true;
-            _lblBottomVersion.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _lblBottomVersion.Location = new Point(bottomStatusBar.Width - 190, 8);
+            _lblBottomVersion.Padding = new Padding(0, 8, 18, 0);
 
             bottomStatusBar.Controls.Add(bottomBorder);
             bottomStatusBar.Controls.Add(_lblBottomStatus);
@@ -322,16 +339,35 @@ namespace PCOptimizer.UI.Forms
         private void ToggleSidebar()
         {
             _isSidebarCollapsed = !_isSidebarCollapsed;
-            _sidebar.Width = _isSidebarCollapsed ? 68 : 236;
+            _targetSidebarWidth = _isSidebarCollapsed ? 68 : 236;
             _picLogo.Visible = !_isSidebarCollapsed;
             _lblBrand.Visible = !_isSidebarCollapsed;
             _lblTagline.Visible = !_isSidebarCollapsed;
             _proPromoCard.Visible = !_isSidebarCollapsed;
-            _btnToggleSidebar.Location = _isSidebarCollapsed ? new Point(19, 20) : new Point(196, 20);
 
             for (int i = 0; i < _navButtons.Count; i++)
             {
                 _navButtons[i].IsCollapsed = _isSidebarCollapsed;
+            }
+
+            if (!_sidebarAnimTimer.Enabled)
+            {
+                _sidebarAnimTimer.Start();
+            }
+        }
+
+        private void OnSidebarAnimTick(object sender, EventArgs e)
+        {
+            int diff = _targetSidebarWidth - _sidebar.Width;
+            if (Math.Abs(diff) <= 18)
+            {
+                _sidebar.Width = _targetSidebarWidth;
+                _btnToggleSidebar.Location = _isSidebarCollapsed ? new Point(19, 20) : new Point(196, 20);
+                _sidebarAnimTimer.Stop();
+            }
+            else
+            {
+                _sidebar.Width += diff > 0 ? 18 : -18;
             }
         }
 

@@ -151,7 +151,8 @@ namespace PCOptimizer.UI.Forms
 
             _prgDownload = new ProgressBarEx();
             _prgDownload.Location = new Point(20, 134);
-            _prgDownload.Size = new Size(640, 8);
+            _prgDownload.Size = new Size(card.Width - 44, 8);
+            _prgDownload.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _prgDownload.Visible = false;
 
             _txtReleaseNotes = new TextBox();
@@ -163,7 +164,8 @@ namespace PCOptimizer.UI.Forms
             _txtReleaseNotes.ForeColor = ThemePalette.TextPrimary;
             _txtReleaseNotes.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             _txtReleaseNotes.Location = new Point(20, 154);
-            _txtReleaseNotes.Size = new Size(640, 114);
+            _txtReleaseNotes.Size = new Size(card.Width - 44, 114);
+            _txtReleaseNotes.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             _txtReleaseNotes.Text = "Click 'Check for Updates' to query GitHub Releases.";
 
             card.Controls.Add(lblTitle);
