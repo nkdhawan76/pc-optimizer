@@ -150,7 +150,7 @@ namespace PCOptimizer.UI.Forms
             // Row 1: 3 metric cards (CPU, RAM, Storage)
             TableLayoutPanel topMetrics = new TableLayoutPanel();
             topMetrics.Dock = DockStyle.Top;
-            topMetrics.Height = 164;
+            topMetrics.Height = 184;
             topMetrics.ColumnCount = 3;
             topMetrics.RowCount = 1;
             topMetrics.Margin = new Padding(0, 0, 0, 16);
@@ -325,6 +325,7 @@ namespace PCOptimizer.UI.Forms
         {
             Label lbl = new Label();
             lbl.Text = text;
+            lbl.UseMnemonic = false;
             lbl.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
             lbl.ForeColor = ThemePalette.TextSecondary;
             lbl.Dock = DockStyle.Top;
@@ -347,6 +348,7 @@ namespace PCOptimizer.UI.Forms
         {
             Label lbl = new Label();
             lbl.Text = "Loading...";
+            lbl.UseMnemonic = false;
             lbl.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             lbl.ForeColor = ThemePalette.TextSecondary;
             lbl.Dock = DockStyle.Fill;
@@ -364,6 +366,7 @@ namespace PCOptimizer.UI.Forms
 
             Label val = new Label();
             val.Text = "--";
+            val.UseMnemonic = false;
             val.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
             val.ForeColor = ThemePalette.TextPrimary;
             val.Dock = DockStyle.Fill;
