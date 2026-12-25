@@ -9,7 +9,9 @@ namespace PCOptimizer.UI.Controls
     public sealed class HealthGaugeControl : Control
     {
         private int _score = 100;
+        private double _displayScore = 100.0;
         private Color _arcColor = ThemePalette.SuccessGreen;
+        private readonly Timer _animTimer;
 
         public HealthGaugeControl()
         {
@@ -21,6 +23,10 @@ namespace PCOptimizer.UI.Controls
                 true);
             BackColor = ThemePalette.Surface;
             Size = new Size(136, 136);
+
+            _animTimer = new Timer();
+            _animTimer.Interval = 15;
+            _animTimer.Tick += OnAnimTick;
         }
 
         public int Score
@@ -28,12 +34,45 @@ namespace PCOptimizer.UI.Controls
             get { return _score; }
             set
             {
-                _score = Math.Max(0, Math.Min(100, value));
+                int clamped = Math.Max(0, Math.Min(100, value));
+                _score = clamped;
                 _arcColor = _score >= 85
                     ? ThemePalette.SuccessGreen
                     : (_score >= 65 ? ThemePalette.WarningAmber : ThemePalette.DangerRed);
-                Invalidate();
+                if (Math.Abs(_displayScore - _score) > 0.2)
+                {
+                    if (!_animTimer.Enabled) _animTimer.Start();
+                }
+                else
+                {
+                    Invalidate();
+                }
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _animTimer != null)
+            {
+                _animTimer.Stop();
+                _animTimer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private void OnAnimTick(object sender, EventArgs e)
+        {
+            double diff = _score - _displayScore;
+            if (Math.Abs(diff) < 0.3)
+            {
+                _displayScore = _score;
+                _animTimer.Stop();
+            }
+            else
+            {
+                _displayScore += diff * 0.2;
+            }
+            Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -56,7 +95,7 @@ namespace PCOptimizer.UI.Controls
                 g.DrawArc(trackPen, arcRect, 135, 270);
             }
 
-            float sweep = (float)(_score / 100.0 * 270.0);
+            float sweep = (float)(_displayScore / 100.0 * 270.0);
             if (sweep > 1f)
             {
                 using (Pen fillPen = new Pen(_arcColor, 10f))
@@ -75,7 +114,7 @@ namespace PCOptimizer.UI.Controls
 
                 TextRenderer.DrawText(
                     g,
-                    _score.ToString(CultureInfo.InvariantCulture) + "%",
+                    ((int)Math.Round(_displayScore)).ToString(CultureInfo.InvariantCulture) + "%",
                     scoreFont,
                     topRect,
                     ThemePalette.TextPrimary,

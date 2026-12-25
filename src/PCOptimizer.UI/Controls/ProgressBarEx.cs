@@ -8,9 +8,11 @@ namespace PCOptimizer.UI.Controls
     public class ProgressBarEx : Control
     {
         private double _value;
+        private double _displayValue;
         private double _maximum = 100.0;
         private Color _fillColor = ThemePalette.PrimaryBlue;
         private Color _trackColor = ThemePalette.LightBlue;
+        private readonly Timer _animTimer;
 
         public ProgressBarEx()
         {
@@ -21,6 +23,10 @@ namespace PCOptimizer.UI.Controls
                 ControlStyles.ResizeRedraw,
                 true);
             Height = 10;
+
+            _animTimer = new Timer();
+            _animTimer.Interval = 15;
+            _animTimer.Tick += OnAnimTick;
         }
 
         public double Value
@@ -29,10 +35,10 @@ namespace PCOptimizer.UI.Controls
             set
             {
                 double clamped = Math.Max(0.0, Math.Min(_maximum, value));
-                if (Math.Abs(_value - clamped) > 0.01)
+                if (Math.Abs(_value - clamped) > 0.05)
                 {
                     _value = clamped;
-                    Invalidate();
+                    if (!_animTimer.Enabled) _animTimer.Start();
                 }
             }
         }
@@ -55,6 +61,31 @@ namespace PCOptimizer.UI.Controls
             set { _trackColor = value; Invalidate(); }
         }
 
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _animTimer != null)
+            {
+                _animTimer.Stop();
+                _animTimer.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private void OnAnimTick(object sender, EventArgs e)
+        {
+            double diff = _value - _displayValue;
+            if (Math.Abs(diff) < 0.25)
+            {
+                _displayValue = _value;
+                _animTimer.Stop();
+            }
+            else
+            {
+                _displayValue += diff * 0.22;
+            }
+            Invalidate();
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -73,7 +104,7 @@ namespace PCOptimizer.UI.Controls
                 e.Graphics.FillPath(trackBrush, trackPath);
             }
 
-            double ratio = _maximum > 0 ? _value / _maximum : 0.0;
+            double ratio = _maximum > 0 ? _displayValue / _maximum : 0.0;
             int fillWidth = (int)Math.Round(trackRect.Width * ratio);
             if (fillWidth > 2)
             {
