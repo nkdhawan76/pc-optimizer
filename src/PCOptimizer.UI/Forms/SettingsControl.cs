@@ -18,8 +18,8 @@ namespace PCOptimizer.UI.Forms
 
         private Label _lblUpdateStatus;
         private TextBox _txtReleaseNotes;
-        private Button _btnCheckUpdates;
-        private Button _btnDownloadInstall;
+        private ModernButton _btnCheckUpdates;
+        private ModernButton _btnDownloadInstall;
         private ProgressBarEx _prgDownload;
         private UpdateReleaseInfo _pendingRelease;
 
@@ -31,10 +31,11 @@ namespace PCOptimizer.UI.Forms
             _logger = logger;
             _updateService = updateService;
 
-            BackColor = ThemePalette.Surface;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = ThemePalette.MainBackground;
             Dock = DockStyle.Fill;
             AutoScroll = true;
-            Padding = new Padding(24);
+            Padding = new Padding(24, 20, 24, 24);
 
             BuildLayout();
         }
@@ -58,50 +59,49 @@ namespace PCOptimizer.UI.Forms
         {
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Top;
-            card.Height = 230;
+            card.Height = 224;
             card.Margin = new Padding(0, 0, 0, 16);
 
             Label lblTitle = new Label();
             lblTitle.Text = "Application Settings & Privacy";
-            lblTitle.Font = new Font("Segoe UI", 15f, FontStyle.Bold);
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             lblTitle.ForeColor = ThemePalette.TextPrimary;
             lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(22, 20);
+            lblTitle.Location = new Point(20, 18);
 
             Label lblVersion = new Label();
             lblVersion.Text = string.Format(
-                "Version: v{0}  |  Process: {1}  |  Offline-First (No cloud account or background tracking)",
+                "Version: v{0}  •  Process: {1}  •  Offline-First (No cloud account or background tracking)",
                 _updateService.CurrentVersion,
                 Environment.Is64BitProcess ? "64-bit (x64)" : "32-bit (x86)");
-            lblVersion.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+            lblVersion.UseMnemonic = false;
+            lblVersion.Font = new Font("Segoe UI", 9.2f, FontStyle.Regular);
             lblVersion.ForeColor = ThemePalette.TextSecondary;
             lblVersion.AutoSize = true;
-            lblVersion.Location = new Point(22, 56);
+            lblVersion.Location = new Point(20, 52);
 
             Label lblLogTitle = new Label();
-            lblLogTitle.Text = "Local Log Directory:";
-            lblLogTitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            lblLogTitle.Text = "Local Log Directory";
+            lblLogTitle.UseMnemonic = false;
+            lblLogTitle.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
             lblLogTitle.ForeColor = ThemePalette.TextPrimary;
             lblLogTitle.AutoSize = true;
-            lblLogTitle.Location = new Point(22, 96);
+            lblLogTitle.Location = new Point(20, 92);
 
             Label lblLogPath = new Label();
             lblLogPath.Text = _logger.LogDirectory;
+            lblLogPath.UseMnemonic = false;
             lblLogPath.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             lblLogPath.ForeColor = ThemePalette.TextSecondary;
             lblLogPath.AutoSize = true;
-            lblLogPath.Location = new Point(22, 120);
+            lblLogPath.Location = new Point(20, 116);
 
-            Button btnOpenLogs = new Button();
+            ModernButton btnOpenLogs = new ModernButton();
             btnOpenLogs.Text = "Open Log Folder";
-            btnOpenLogs.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            btnOpenLogs.ForeColor = ThemePalette.White;
-            btnOpenLogs.BackColor = ThemePalette.PrimaryBlue;
-            btnOpenLogs.FlatStyle = FlatStyle.Flat;
-            btnOpenLogs.FlatAppearance.BorderSize = 0;
-            btnOpenLogs.Size = new Size(140, 34);
-            btnOpenLogs.Location = new Point(22, 158);
-            btnOpenLogs.Cursor = Cursors.Hand;
+            btnOpenLogs.Variant = ModernButtonVariant.Primary;
+            btnOpenLogs.Size = new Size(148, 36);
+            btnOpenLogs.Location = new Point(20, 154);
             btnOpenLogs.Click += delegate { OpenLogFolder(); };
 
             card.Controls.Add(lblTitle);
@@ -116,50 +116,42 @@ namespace PCOptimizer.UI.Forms
         {
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Top;
-            card.Height = 290;
+            card.Height = 296;
 
             Label lblTitle = new Label();
             lblTitle.Text = "Software Update Center";
-            lblTitle.Font = new Font("Segoe UI", 14f, FontStyle.Bold);
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             lblTitle.ForeColor = ThemePalette.TextPrimary;
             lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(22, 20);
+            lblTitle.Location = new Point(20, 18);
 
             _lblUpdateStatus = new Label();
             _lblUpdateStatus.Text = "Updates are user-initiated over HTTPS with SHA-256 and Authenticode verification.";
+            _lblUpdateStatus.UseMnemonic = false;
             _lblUpdateStatus.Font = new Font("Segoe UI", 9.2f, FontStyle.Regular);
             _lblUpdateStatus.ForeColor = ThemePalette.TextSecondary;
             _lblUpdateStatus.AutoSize = true;
-            _lblUpdateStatus.Location = new Point(22, 54);
+            _lblUpdateStatus.Location = new Point(20, 50);
 
-            _btnCheckUpdates = new Button();
+            _btnCheckUpdates = new ModernButton();
             _btnCheckUpdates.Text = "Check for Updates";
-            _btnCheckUpdates.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            _btnCheckUpdates.ForeColor = ThemePalette.White;
-            _btnCheckUpdates.BackColor = ThemePalette.PrimaryBlue;
-            _btnCheckUpdates.FlatStyle = FlatStyle.Flat;
-            _btnCheckUpdates.FlatAppearance.BorderSize = 0;
-            _btnCheckUpdates.Size = new Size(150, 34);
-            _btnCheckUpdates.Location = new Point(22, 88);
-            _btnCheckUpdates.Cursor = Cursors.Hand;
+            _btnCheckUpdates.Variant = ModernButtonVariant.Primary;
+            _btnCheckUpdates.Size = new Size(156, 36);
+            _btnCheckUpdates.Location = new Point(20, 86);
             _btnCheckUpdates.Click += delegate { CheckForUpdatesAsync(); };
 
-            _btnDownloadInstall = new Button();
+            _btnDownloadInstall = new ModernButton();
             _btnDownloadInstall.Text = "Download & Verify";
-            _btnDownloadInstall.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            _btnDownloadInstall.ForeColor = ThemePalette.PrimaryBlue;
-            _btnDownloadInstall.BackColor = ThemePalette.LightBlue;
-            _btnDownloadInstall.FlatStyle = FlatStyle.Flat;
-            _btnDownloadInstall.FlatAppearance.BorderSize = 0;
-            _btnDownloadInstall.Size = new Size(150, 34);
-            _btnDownloadInstall.Location = new Point(184, 88);
-            _btnDownloadInstall.Cursor = Cursors.Hand;
+            _btnDownloadInstall.Variant = ModernButtonVariant.Secondary;
+            _btnDownloadInstall.Size = new Size(156, 36);
+            _btnDownloadInstall.Location = new Point(186, 86);
             _btnDownloadInstall.Enabled = false;
             _btnDownloadInstall.Click += delegate { DownloadAndInstallAsync(); };
 
             _prgDownload = new ProgressBarEx();
-            _prgDownload.Location = new Point(22, 134);
-            _prgDownload.Size = new Size(620, 10);
+            _prgDownload.Location = new Point(20, 134);
+            _prgDownload.Size = new Size(640, 8);
             _prgDownload.Visible = false;
 
             _txtReleaseNotes = new TextBox();
@@ -167,11 +159,11 @@ namespace PCOptimizer.UI.Forms
             _txtReleaseNotes.ReadOnly = true;
             _txtReleaseNotes.ScrollBars = ScrollBars.Vertical;
             _txtReleaseNotes.BorderStyle = BorderStyle.FixedSingle;
-            _txtReleaseNotes.BackColor = ThemePalette.Surface;
+            _txtReleaseNotes.BackColor = ThemePalette.SubtleSurface;
             _txtReleaseNotes.ForeColor = ThemePalette.TextPrimary;
             _txtReleaseNotes.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
-            _txtReleaseNotes.Location = new Point(22, 156);
-            _txtReleaseNotes.Size = new Size(620, 106);
+            _txtReleaseNotes.Location = new Point(20, 154);
+            _txtReleaseNotes.Size = new Size(640, 114);
             _txtReleaseNotes.Text = "Click 'Check for Updates' to query GitHub Releases.";
 
             card.Controls.Add(lblTitle);

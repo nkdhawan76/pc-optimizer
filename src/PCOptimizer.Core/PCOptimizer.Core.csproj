@@ -57,14 +57,18 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Helpers\ByteFormatter.cs" />
+    <Compile Include="Helpers\ProtectedPathGuard.cs" />
     <Compile Include="Helpers\SemanticVersionComparer.cs" />
     <Compile Include="Interfaces\IAppLogger.cs" />
     <Compile Include="Interfaces\ILicenseServices.cs" />
+    <Compile Include="Interfaces\IPhase2Services.cs" />
     <Compile Include="Interfaces\ISystemServices.cs" />
     <Compile Include="Interfaces\IUpdateServices.cs" />
     <Compile Include="Models\CleanupReportSummary.cs" />
     <Compile Include="Models\CpuInfo.cs" />
     <Compile Include="Models\DiskInfo.cs" />
+    <Compile Include="Models\HealthCheckModels.cs" />
+    <Compile Include="Models\JunkCleanerModels.cs" />
     <Compile Include="Models\LicenseModels.cs" />
     <Compile Include="Models\MemoryInfo.cs" />
     <Compile Include="Models\OsArchitectureInfo.cs" />

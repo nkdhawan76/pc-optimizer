@@ -74,10 +74,13 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Controls\AreaLineChartControl.cs" />
+    <Compile Include="Controls\ModernButton.cs" />
     <Compile Include="Controls\ProgressBarEx.cs" />
     <Compile Include="Controls\RoundedCardPanel.cs" />
     <Compile Include="Controls\SidebarButton.cs" />
     <Compile Include="Controls\ThemePalette.cs" />
+    <Compile Include="Controls\VectorIcons.cs" />
     <Compile Include="Forms\DashboardForm.cs" />
     <Compile Include="Forms\LicenseControl.cs" />
     <Compile Include="Forms\MainForm.cs" />

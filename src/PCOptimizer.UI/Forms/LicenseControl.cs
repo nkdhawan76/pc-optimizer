@@ -18,6 +18,7 @@ namespace PCOptimizer.UI.Forms
         private readonly ILicenseService _licenseService;
         private readonly IAppLogger _logger;
 
+        private Label _lblEditionPill;
         private Label _lblEditionValue;
         private Label _lblStatusValue;
         private Label _lblTypeValue;
@@ -27,10 +28,10 @@ namespace PCOptimizer.UI.Forms
         private Label _lblFeedback;
 
         private TextBox _txtLicenseKey;
-        private Button _btnActivate;
-        private Button _btnRestore;
-        private Button _btnDeactivate;
-        private Button _btnUpgrade;
+        private ModernButton _btnActivate;
+        private ModernButton _btnRestore;
+        private ModernButton _btnDeactivate;
+        private ModernButton _btnUpgrade;
 
         public LicenseControl(ILicenseService licenseService, IAppLogger logger)
         {
@@ -40,10 +41,11 @@ namespace PCOptimizer.UI.Forms
             _licenseService = licenseService;
             _logger = logger;
 
-            BackColor = ThemePalette.Surface;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = ThemePalette.MainBackground;
             Dock = DockStyle.Fill;
             AutoScroll = true;
-            Padding = new Padding(24);
+            Padding = new Padding(24, 20, 24, 24);
 
             BuildLayout();
             RefreshDisplay(_licenseService.GetCurrentEntitlement());
@@ -70,12 +72,31 @@ namespace PCOptimizer.UI.Forms
             card.Height = 250;
             card.Margin = new Padding(0, 0, 0, 16);
 
+            Panel header = new Panel();
+            header.Dock = DockStyle.Top;
+            header.Height = 40;
+
             Label lblTitle = new Label();
-            lblTitle.Text = "Licence & Activation";
-            lblTitle.Font = new Font("Segoe UI", 15f, FontStyle.Bold);
+            lblTitle.Text = "Licence & Device Status";
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
             lblTitle.ForeColor = ThemePalette.TextPrimary;
-            lblTitle.Dock = DockStyle.Top;
-            lblTitle.Height = 36;
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(0, 4);
+
+            _lblEditionPill = new Label();
+            _lblEditionPill.Text = "Free Edition";
+            _lblEditionPill.UseMnemonic = false;
+            _lblEditionPill.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+            _lblEditionPill.ForeColor = ThemePalette.PrimaryBlue;
+            _lblEditionPill.BackColor = ThemePalette.LightBlue;
+            _lblEditionPill.AutoSize = true;
+            _lblEditionPill.Padding = new Padding(10, 4, 10, 4);
+            _lblEditionPill.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _lblEditionPill.Location = new Point(header.Width - 130, 4);
+
+            header.Controls.Add(lblTitle);
+            header.Controls.Add(_lblEditionPill);
 
             TableLayoutPanel grid = new TableLayoutPanel();
             grid.Dock = DockStyle.Fill;
@@ -92,7 +113,7 @@ namespace PCOptimizer.UI.Forms
             _lblDeviceStatusValue = AddRow(grid, 5, "Device Status");
 
             card.Controls.Add(grid);
-            card.Controls.Add(lblTitle);
+            card.Controls.Add(header);
             return card;
         }
 
@@ -100,37 +121,40 @@ namespace PCOptimizer.UI.Forms
         {
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Top;
-            card.Height = 230;
+            card.Height = 236;
 
             Label lblHeader = new Label();
-            lblHeader.Text = "Manage Device Activation";
-            lblHeader.Font = new Font("Segoe UI", 12.5f, FontStyle.Bold);
+            lblHeader.Text = "Device Activation & Recovery";
+            lblHeader.UseMnemonic = false;
+            lblHeader.Font = new Font("Segoe UI", 11.5f, FontStyle.Bold);
             lblHeader.ForeColor = ThemePalette.TextPrimary;
             lblHeader.AutoSize = true;
-            lblHeader.Location = new Point(22, 18);
+            lblHeader.Location = new Point(20, 18);
 
             Label lblKeyPrompt = new Label();
-            lblKeyPrompt.Text = "Enter Pro Licence Key (never stored in plaintext on this PC):";
+            lblKeyPrompt.Text = "Enter Pro Licence Key (protected via Windows DPAPI; never stored in plaintext):";
+            lblKeyPrompt.UseMnemonic = false;
             lblKeyPrompt.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             lblKeyPrompt.ForeColor = ThemePalette.TextSecondary;
             lblKeyPrompt.AutoSize = true;
-            lblKeyPrompt.Location = new Point(22, 52);
+            lblKeyPrompt.Location = new Point(20, 50);
 
             _txtLicenseKey = new TextBox();
             _txtLicenseKey.Font = new Font("Segoe UI", 10f, FontStyle.Regular);
-            _txtLicenseKey.Location = new Point(22, 76);
-            _txtLicenseKey.Size = new Size(360, 28);
+            _txtLicenseKey.BorderStyle = BorderStyle.FixedSingle;
+            _txtLicenseKey.Location = new Point(20, 76);
+            _txtLicenseKey.Size = new Size(380, 28);
 
-            _btnActivate = CreateActionButton("Activate Licence", ThemePalette.PrimaryBlue, ThemePalette.White, new Point(22, 118), 140);
+            _btnActivate = CreateActionButton("Activate Licence", ModernButtonVariant.Primary, new Point(20, 118), 142);
             _btnActivate.Click += delegate { RunLicenseOperation("activate"); };
 
-            _btnRestore = CreateActionButton("Restore Licence", ThemePalette.LightBlue, ThemePalette.PrimaryBlue, new Point(172, 118), 135);
+            _btnRestore = CreateActionButton("Restore Licence", ModernButtonVariant.Secondary, new Point(172, 118), 136);
             _btnRestore.Click += delegate { RunLicenseOperation("restore"); };
 
-            _btnDeactivate = CreateActionButton("Deactivate Device", ThemePalette.Surface, ThemePalette.TextPrimary, new Point(317, 118), 145);
+            _btnDeactivate = CreateActionButton("Deactivate Device", ModernButtonVariant.Subtle, new Point(318, 118), 146);
             _btnDeactivate.Click += delegate { ConfirmAndDeactivate(); };
 
-            _btnUpgrade = CreateActionButton("Upgrade to Pro", ThemePalette.LightBlue, ThemePalette.PrimaryBlue, new Point(472, 118), 135);
+            _btnUpgrade = CreateActionButton("Upgrade to Pro", ModernButtonVariant.Secondary, new Point(474, 118), 136);
             _btnUpgrade.Click += delegate
             {
                 try
@@ -145,9 +169,10 @@ namespace PCOptimizer.UI.Forms
 
             _lblFeedback = new Label();
             _lblFeedback.Text = "Free edition works offline with no account required.";
+            _lblFeedback.UseMnemonic = false;
             _lblFeedback.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             _lblFeedback.ForeColor = ThemePalette.TextSecondary;
-            _lblFeedback.Location = new Point(22, 168);
+            _lblFeedback.Location = new Point(20, 170);
             _lblFeedback.Size = new Size(640, 42);
 
             card.Controls.Add(lblHeader);
@@ -165,6 +190,7 @@ namespace PCOptimizer.UI.Forms
         {
             Label key = new Label();
             key.Text = label;
+            key.UseMnemonic = false;
             key.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             key.ForeColor = ThemePalette.TextSecondary;
             key.Dock = DockStyle.Fill;
@@ -172,6 +198,7 @@ namespace PCOptimizer.UI.Forms
 
             Label val = new Label();
             val.Text = "--";
+            val.UseMnemonic = false;
             val.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
             val.ForeColor = ThemePalette.TextPrimary;
             val.Dock = DockStyle.Fill;
@@ -183,18 +210,13 @@ namespace PCOptimizer.UI.Forms
             return val;
         }
 
-        private static Button CreateActionButton(string text, Color back, Color fore, Point location, int width)
+        private static ModernButton CreateActionButton(string text, ModernButtonVariant variant, Point location, int width)
         {
-            Button btn = new Button();
+            ModernButton btn = new ModernButton();
             btn.Text = text;
-            btn.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            btn.BackColor = back;
-            btn.ForeColor = fore;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 0;
+            btn.Variant = variant;
             btn.Location = location;
-            btn.Size = new Size(width, 34);
-            btn.Cursor = Cursors.Hand;
+            btn.Size = new Size(width, 36);
             return btn;
         }
 
@@ -272,6 +294,10 @@ namespace PCOptimizer.UI.Forms
             _lblEditionValue.Text = ent.Edition ?? "Free";
             _lblStatusValue.Text = ent.Status.ToString();
             _lblTypeValue.Text = FormatLicenseType(ent.LicenseType);
+            _lblEditionPill.Text = ent.IsProActive ? "Pro Active" : "Free Edition";
+            _lblEditionPill.ForeColor = ent.IsProActive ? ThemePalette.SuccessGreen : ThemePalette.PrimaryBlue;
+            _lblEditionPill.BackColor = ent.IsProActive ? ThemePalette.SuccessLight : ThemePalette.LightBlue;
+
             _lblActivatedAtValue.Text = ent.ActivatedAtUtc.HasValue
                 ? ent.ActivatedAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
                 : "Not activated";

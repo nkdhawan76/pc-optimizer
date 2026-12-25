@@ -18,39 +18,49 @@ namespace PCOptimizer.UI.Forms
         private readonly Timer _refreshTimer;
         private bool _isRefreshing;
 
-        private Label _lblSubtitle;
-        private Button _btnRefresh;
+        // Overview Banner
+        private Label _lblOverviewHost;
+        private Label _lblHealthBadge;
 
-        // CPU card
+        // Top Metric Cards
         private Label _lblCpuValue;
         private ProgressBarEx _prgCpu;
         private Label _lblCpuDetail;
+        private AreaLineChartControl _cpuSparkline;
 
-        // RAM card
         private Label _lblRamValue;
         private ProgressBarEx _prgRam;
         private Label _lblRamDetail;
+        private AreaLineChartControl _ramSparkline;
 
-        // Disk card
         private Label _lblDiskValue;
         private ProgressBarEx _prgDisk;
         private Label _lblDiskDetail;
 
-        // System & Architecture card
+        // History Charts
+        private AreaLineChartControl _cpuHistoryChart;
+        private AreaLineChartControl _ramHistoryChart;
+        private Label _lblCpuChartBadge;
+        private Label _lblRamChartBadge;
+
+        // System Info Card
         private Label _lblOsValue;
         private Label _lblBuildValue;
         private Label _lblOsArchValue;
         private Label _lblProcArchValue;
+        private Label _lblProcessorValue;
+        private Label _lblInstalledRamValue;
         private Label _lblUptimeValue;
-        private Label _lblHardwareValue;
+        private Label _lblDeviceTypeValue;
+        private Label _lblBatteryValue;
 
-        // Last cleanup card
+        // Cleanup Summary Card
         private Label _lblCleanupTimeValue;
         private Label _lblCleanupRecoveredValue;
         private Label _lblCleanupFilesValue;
 
-        // Drive list
-        private ListView _lvDrives;
+        // Drive Cards
+        private FlowLayoutPanel _drivesFlow;
 
         public DashboardForm(IDashboardService dashboardService, IAppLogger logger)
         {
@@ -60,10 +70,11 @@ namespace PCOptimizer.UI.Forms
             _dashboardService = dashboardService;
             _logger = logger;
 
-            BackColor = ThemePalette.Surface;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = ThemePalette.MainBackground;
             Dock = DockStyle.Fill;
             AutoScroll = true;
-            Padding = new Padding(24);
+            Padding = new Padding(24, 20, 24, 24);
 
             InitializeLayout();
 
@@ -89,6 +100,11 @@ namespace PCOptimizer.UI.Forms
             }
         }
 
+        public void TriggerManualRefresh()
+        {
+            RefreshDashboardAsync();
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing && _refreshTimer != null)
@@ -106,51 +122,16 @@ namespace PCOptimizer.UI.Forms
             root.Dock = DockStyle.Top;
             root.AutoSize = true;
             root.ColumnCount = 1;
-            root.RowCount = 4;
+            root.RowCount = 5;
             root.BackColor = Color.Transparent;
 
-            // Header row
-            Panel headerPanel = new Panel();
-            headerPanel.Dock = DockStyle.Top;
-            headerPanel.Height = 56;
-            headerPanel.Margin = new Padding(0, 0, 0, 12);
+            // 1. Welcome / Overview Banner
+            root.Controls.Add(BuildOverviewBanner());
 
-            Label lblTitle = new Label();
-            lblTitle.Text = "System Dashboard";
-            lblTitle.Font = new Font("Segoe UI", 18f, FontStyle.Bold);
-            lblTitle.ForeColor = ThemePalette.TextPrimary;
-            lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(0, 0);
-
-            _lblSubtitle = new Label();
-            _lblSubtitle.Text = "Reading real-time system metrics...";
-            _lblSubtitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
-            _lblSubtitle.ForeColor = ThemePalette.TextSecondary;
-            _lblSubtitle.AutoSize = true;
-            _lblSubtitle.Location = new Point(2, 33);
-
-            _btnRefresh = new Button();
-            _btnRefresh.Text = "Refresh Now";
-            _btnRefresh.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
-            _btnRefresh.ForeColor = ThemePalette.White;
-            _btnRefresh.BackColor = ThemePalette.PrimaryBlue;
-            _btnRefresh.FlatStyle = FlatStyle.Flat;
-            _btnRefresh.FlatAppearance.BorderSize = 0;
-            _btnRefresh.Size = new Size(118, 34);
-            _btnRefresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnRefresh.Location = new Point(headerPanel.Width - _btnRefresh.Width, 8);
-            _btnRefresh.Cursor = Cursors.Hand;
-            _btnRefresh.Click += delegate { RefreshDashboardAsync(); };
-
-            headerPanel.Controls.Add(lblTitle);
-            headerPanel.Controls.Add(_lblSubtitle);
-            headerPanel.Controls.Add(_btnRefresh);
-            root.Controls.Add(headerPanel);
-
-            // Row 1: 3 metric cards (CPU, RAM, Storage)
+            // 2. Top 3 Performance Cards (CPU, RAM, Storage)
             TableLayoutPanel topMetrics = new TableLayoutPanel();
             topMetrics.Dock = DockStyle.Top;
-            topMetrics.Height = 184;
+            topMetrics.Height = 196;
             topMetrics.ColumnCount = 3;
             topMetrics.RowCount = 1;
             topMetrics.Margin = new Padding(0, 0, 0, 16);
@@ -163,34 +144,91 @@ namespace PCOptimizer.UI.Forms
             topMetrics.Controls.Add(BuildDiskCard(), 2, 0);
             root.Controls.Add(topMetrics);
 
-            // Row 2: 2 detail cards (System Info & Last Cleanup)
-            TableLayoutPanel middleRow = new TableLayoutPanel();
-            middleRow.Dock = DockStyle.Top;
-            middleRow.Height = 226;
-            middleRow.ColumnCount = 2;
-            middleRow.RowCount = 1;
-            middleRow.Margin = new Padding(0, 0, 0, 16);
-            middleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55f));
-            middleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45f));
+            // 3. Performance History Charts (CPU + RAM)
+            TableLayoutPanel chartsRow = new TableLayoutPanel();
+            chartsRow.Dock = DockStyle.Top;
+            chartsRow.Height = 220;
+            chartsRow.ColumnCount = 2;
+            chartsRow.RowCount = 1;
+            chartsRow.Margin = new Padding(0, 0, 0, 16);
+            chartsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            chartsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
 
-            middleRow.Controls.Add(BuildSystemInfoCard(), 0, 0);
-            middleRow.Controls.Add(BuildCleanupCard(), 1, 0);
-            root.Controls.Add(middleRow);
+            chartsRow.Controls.Add(BuildChartCard("CPU Usage History", ThemePalette.PrimaryBlue, out _cpuHistoryChart, out _lblCpuChartBadge, new Padding(0, 0, 8, 0)), 0, 0);
+            chartsRow.Controls.Add(BuildChartCard("RAM Usage History", ThemePalette.SecondaryBlue, out _ramHistoryChart, out _lblRamChartBadge, new Padding(8, 0, 0, 0)), 1, 0);
+            root.Controls.Add(chartsRow);
 
-            // Row 3: Drive breakdown card
-            root.Controls.Add(BuildDrivesCard());
+            // 4. System Information + Cleanup Summary
+            TableLayoutPanel detailsRow = new TableLayoutPanel();
+            detailsRow.Dock = DockStyle.Top;
+            detailsRow.Height = 296;
+            detailsRow.ColumnCount = 2;
+            detailsRow.RowCount = 1;
+            detailsRow.Margin = new Padding(0, 0, 0, 16);
+            detailsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58f));
+            detailsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42f));
+
+            detailsRow.Controls.Add(BuildSystemInfoCard(), 0, 0);
+            detailsRow.Controls.Add(BuildCleanupCard(), 1, 0);
+            root.Controls.Add(detailsRow);
+
+            // 5. Storage Overview (Drive Cards)
+            root.Controls.Add(BuildStorageOverviewCard());
 
             Controls.Add(root);
         }
 
+        private RoundedCardPanel BuildOverviewBanner()
+        {
+            RoundedCardPanel card = new RoundedCardPanel();
+            card.Dock = DockStyle.Top;
+            card.Height = 76;
+            card.Margin = new Padding(0, 0, 0, 16);
+            card.Padding = new Padding(20, 14, 20, 14);
+
+            Label lblWelcome = new Label();
+            lblWelcome.Text = "System Overview";
+            lblWelcome.UseMnemonic = false;
+            lblWelcome.Font = new Font("Segoe UI", 12.5f, FontStyle.Bold);
+            lblWelcome.ForeColor = ThemePalette.TextPrimary;
+            lblWelcome.AutoSize = true;
+            lblWelcome.Location = new Point(20, 14);
+
+            _lblOverviewHost = new Label();
+            _lblOverviewHost.Text = "Reading system metrics...";
+            _lblOverviewHost.UseMnemonic = false;
+            _lblOverviewHost.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
+            _lblOverviewHost.ForeColor = ThemePalette.TextSecondary;
+            _lblOverviewHost.AutoSize = true;
+            _lblOverviewHost.Location = new Point(20, 40);
+
+            _lblHealthBadge = new Label();
+            _lblHealthBadge.Text = "Checking Health...";
+            _lblHealthBadge.UseMnemonic = false;
+            _lblHealthBadge.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            _lblHealthBadge.ForeColor = ThemePalette.PrimaryBlue;
+            _lblHealthBadge.BackColor = ThemePalette.LightBlue;
+            _lblHealthBadge.AutoSize = true;
+            _lblHealthBadge.Padding = new Padding(10, 5, 10, 5);
+            _lblHealthBadge.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _lblHealthBadge.Location = new Point(card.Width - 180, 22);
+
+            card.Controls.Add(lblWelcome);
+            card.Controls.Add(_lblOverviewHost);
+            card.Controls.Add(_lblHealthBadge);
+            return card;
+        }
+
         private RoundedCardPanel BuildCpuCard()
         {
-            RoundedCardPanel card = CreateMetricCard("CPU Usage", new Padding(0, 0, 10, 0));
+            RoundedCardPanel card = CreateMetricCard("CPU Usage", AppIconKind.Cpu, new Padding(0, 0, 8, 0));
             _lblCpuValue = CreateBigValueLabel();
-            _prgCpu = new ProgressBarEx { Dock = DockStyle.Top, Height = 10, Margin = new Padding(0, 8, 0, 8) };
+            _prgCpu = new ProgressBarEx { Dock = DockStyle.Top, Height = 8, Margin = new Padding(0, 4, 0, 8) };
+            _cpuSparkline = new AreaLineChartControl { Dock = DockStyle.Top, Height = 36, CompactSparkline = true, LineColor = ThemePalette.PrimaryBlue };
             _lblCpuDetail = CreateDetailLabel();
 
             card.Controls.Add(_lblCpuDetail);
+            card.Controls.Add(_cpuSparkline);
             card.Controls.Add(_prgCpu);
             card.Controls.Add(_lblCpuValue);
             return card;
@@ -198,12 +236,14 @@ namespace PCOptimizer.UI.Forms
 
         private RoundedCardPanel BuildRamCard()
         {
-            RoundedCardPanel card = CreateMetricCard("RAM Usage", new Padding(5, 0, 5, 0));
+            RoundedCardPanel card = CreateMetricCard("RAM Usage", AppIconKind.Ram, new Padding(4, 0, 4, 0));
             _lblRamValue = CreateBigValueLabel();
-            _prgRam = new ProgressBarEx { Dock = DockStyle.Top, Height = 10, Margin = new Padding(0, 8, 0, 8) };
+            _prgRam = new ProgressBarEx { Dock = DockStyle.Top, Height = 8, Margin = new Padding(0, 4, 0, 8) };
+            _ramSparkline = new AreaLineChartControl { Dock = DockStyle.Top, Height = 36, CompactSparkline = true, LineColor = ThemePalette.SecondaryBlue };
             _lblRamDetail = CreateDetailLabel();
 
             card.Controls.Add(_lblRamDetail);
+            card.Controls.Add(_ramSparkline);
             card.Controls.Add(_prgRam);
             card.Controls.Add(_lblRamValue);
             return card;
@@ -211,14 +251,58 @@ namespace PCOptimizer.UI.Forms
 
         private RoundedCardPanel BuildDiskCard()
         {
-            RoundedCardPanel card = CreateMetricCard("Storage Usage", new Padding(10, 0, 0, 0));
+            RoundedCardPanel card = CreateMetricCard("Storage Usage", AppIconKind.Disk, new Padding(8, 0, 0, 0));
             _lblDiskValue = CreateBigValueLabel();
-            _prgDisk = new ProgressBarEx { Dock = DockStyle.Top, Height = 10, Margin = new Padding(0, 8, 0, 8) };
+            _prgDisk = new ProgressBarEx { Dock = DockStyle.Top, Height = 8, Margin = new Padding(0, 4, 0, 12) };
             _lblDiskDetail = CreateDetailLabel();
 
             card.Controls.Add(_lblDiskDetail);
             card.Controls.Add(_prgDisk);
             card.Controls.Add(_lblDiskValue);
+            return card;
+        }
+
+        private static RoundedCardPanel BuildChartCard(
+            string title,
+            Color lineColor,
+            out AreaLineChartControl chart,
+            out Label badgeLabel,
+            Padding margin)
+        {
+            RoundedCardPanel card = new RoundedCardPanel();
+            card.Dock = DockStyle.Fill;
+            card.Margin = margin;
+
+            Panel headerRow = new Panel();
+            headerRow.Dock = DockStyle.Top;
+            headerRow.Height = 28;
+
+            Label lblTitle = new Label();
+            lblTitle.Text = title;
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
+            lblTitle.ForeColor = ThemePalette.TextPrimary;
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(0, 2);
+
+            badgeLabel = new Label();
+            badgeLabel.Text = "--";
+            badgeLabel.UseMnemonic = false;
+            badgeLabel.Font = new Font("Segoe UI", 8.8f, FontStyle.Bold);
+            badgeLabel.ForeColor = lineColor;
+            badgeLabel.AutoSize = true;
+            badgeLabel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            badgeLabel.Location = new Point(headerRow.Width - 60, 4);
+
+            headerRow.Controls.Add(lblTitle);
+            headerRow.Controls.Add(badgeLabel);
+
+            chart = new AreaLineChartControl();
+            chart.Dock = DockStyle.Fill;
+            chart.LineColor = lineColor;
+
+            card.Controls.Add(chart);
+            card.Controls.Add(headerRow);
             return card;
         }
 
@@ -228,20 +312,23 @@ namespace PCOptimizer.UI.Forms
             card.Dock = DockStyle.Fill;
             card.Margin = new Padding(0, 0, 8, 0);
 
-            Label header = CreateCardHeader("System & Architecture");
+            Label header = CreateCardTitle("System & Hardware Information");
             TableLayoutPanel grid = new TableLayoutPanel();
             grid.Dock = DockStyle.Fill;
             grid.ColumnCount = 2;
-            grid.RowCount = 6;
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145f));
+            grid.RowCount = 9;
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 148f));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
             _lblOsValue = AddKeyValueRow(grid, 0, "Operating System");
-            _lblBuildValue = AddKeyValueRow(grid, 1, "Version / Build");
+            _lblBuildValue = AddKeyValueRow(grid, 1, "Windows Version");
             _lblOsArchValue = AddKeyValueRow(grid, 2, "OS Architecture");
-            _lblProcArchValue = AddKeyValueRow(grid, 3, "App Process");
-            _lblUptimeValue = AddKeyValueRow(grid, 4, "System Uptime");
-            _lblHardwareValue = AddKeyValueRow(grid, 5, "Device / Battery");
+            _lblProcArchValue = AddKeyValueRow(grid, 3, "App Architecture");
+            _lblProcessorValue = AddKeyValueRow(grid, 4, "Processor");
+            _lblInstalledRamValue = AddKeyValueRow(grid, 5, "Installed RAM");
+            _lblUptimeValue = AddKeyValueRow(grid, 6, "System Uptime");
+            _lblDeviceTypeValue = AddKeyValueRow(grid, 7, "Device Type");
+            _lblBatteryValue = AddKeyValueRow(grid, 8, "Battery Status");
 
             card.Controls.Add(grid);
             card.Controls.Add(header);
@@ -254,82 +341,110 @@ namespace PCOptimizer.UI.Forms
             card.Dock = DockStyle.Fill;
             card.Margin = new Padding(8, 0, 0, 0);
 
-            Label header = CreateCardHeader("Last Cleanup Report");
+            Label header = CreateCardTitle("Cleanup Summary");
             TableLayoutPanel grid = new TableLayoutPanel();
-            grid.Dock = DockStyle.Fill;
+            grid.Dock = DockStyle.Top;
+            grid.Height = 90;
             grid.ColumnCount = 2;
             grid.RowCount = 3;
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 135f));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130f));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
-            _lblCleanupTimeValue = AddKeyValueRow(grid, 0, "Last Run");
-            _lblCleanupRecoveredValue = AddKeyValueRow(grid, 1, "Recovered");
+            _lblCleanupTimeValue = AddKeyValueRow(grid, 0, "Last Cleanup");
+            _lblCleanupRecoveredValue = AddKeyValueRow(grid, 1, "Space Recovered");
             _lblCleanupFilesValue = AddKeyValueRow(grid, 2, "Files Processed");
 
+            Panel noticePanel = new Panel();
+            noticePanel.Dock = DockStyle.Bottom;
+            noticePanel.Height = 82;
+            noticePanel.BackColor = ThemePalette.SubtleSurface;
+            noticePanel.Padding = new Padding(12);
+
+            Label noteTitle = new Label();
+            noteTitle.Text = "Smart Junk Cleaner — Phase 2";
+            noteTitle.UseMnemonic = false;
+            noteTitle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            noteTitle.ForeColor = ThemePalette.PrimaryBlue;
+            noteTitle.Dock = DockStyle.Top;
+            noteTitle.Height = 20;
+
             Label note = new Label();
-            note.Text = "Junk Cleaner will be enabled in Phase 2 with scan-first preview.";
+            note.Text = "Scan-first cleanup with file preview and protected-path exclusions will record real cleanup history here.";
+            note.UseMnemonic = false;
             note.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
             note.ForeColor = ThemePalette.TextSecondary;
-            note.Dock = DockStyle.Bottom;
-            note.Height = 24;
+            note.Dock = DockStyle.Fill;
 
+            noticePanel.Controls.Add(note);
+            noticePanel.Controls.Add(noteTitle);
+
+            card.Controls.Add(noticePanel);
             card.Controls.Add(grid);
-            card.Controls.Add(note);
             card.Controls.Add(header);
             return card;
         }
 
-        private RoundedCardPanel BuildDrivesCard()
+        private RoundedCardPanel BuildStorageOverviewCard()
         {
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Top;
-            card.Height = 210;
+            card.AutoSize = true;
+            card.MinimumSize = new Size(0, 170);
 
-            Label header = CreateCardHeader("Fixed Drives");
+            Label header = CreateCardTitle("Storage Overview");
 
-            _lvDrives = new ListView();
-            _lvDrives.Dock = DockStyle.Fill;
-            _lvDrives.View = View.Details;
-            _lvDrives.FullRowSelect = true;
-            _lvDrives.GridLines = false;
-            _lvDrives.BorderStyle = BorderStyle.None;
-            _lvDrives.BackColor = ThemePalette.White;
-            _lvDrives.Font = new Font("Segoe UI", 9.2f, FontStyle.Regular);
-            _lvDrives.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+            _drivesFlow = new FlowLayoutPanel();
+            _drivesFlow.Dock = DockStyle.Top;
+            _drivesFlow.AutoSize = true;
+            _drivesFlow.WrapContents = true;
+            _drivesFlow.BackColor = Color.Transparent;
 
-            _lvDrives.Columns.Add("Drive", 80);
-            _lvDrives.Columns.Add("Label", 140);
-            _lvDrives.Columns.Add("File System", 90);
-            _lvDrives.Columns.Add("Used", 110);
-            _lvDrives.Columns.Add("Available", 110);
-            _lvDrives.Columns.Add("Total", 110);
-            _lvDrives.Columns.Add("Usage", 80);
-
-            card.Controls.Add(_lvDrives);
+            card.Controls.Add(_drivesFlow);
             card.Controls.Add(header);
             return card;
         }
 
-        private static RoundedCardPanel CreateMetricCard(string title, Padding margin)
+        private static RoundedCardPanel CreateMetricCard(string title, AppIconKind iconKind, Padding margin)
         {
             RoundedCardPanel card = new RoundedCardPanel();
             card.Dock = DockStyle.Fill;
             card.Margin = margin;
 
-            Label lblTitle = CreateCardHeader(title);
-            card.Controls.Add(lblTitle);
+            Panel headerPanel = new Panel();
+            headerPanel.Dock = DockStyle.Top;
+            headerPanel.Height = 26;
+
+            PictureBox iconBox = new PictureBox();
+            iconBox.Size = new Size(20, 20);
+            iconBox.Location = new Point(0, 2);
+            iconBox.Paint += delegate(object s, PaintEventArgs e)
+            {
+                VectorIcons.DrawIcon(e.Graphics, iconKind, new Rectangle(1, 1, 18, 18), ThemePalette.PrimaryBlue, 1.75f);
+            };
+
+            Label lblTitle = new Label();
+            lblTitle.Text = title;
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 9.8f, FontStyle.Bold);
+            lblTitle.ForeColor = ThemePalette.TextSecondary;
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(26, 2);
+
+            headerPanel.Controls.Add(iconBox);
+            headerPanel.Controls.Add(lblTitle);
+            card.Controls.Add(headerPanel);
             return card;
         }
 
-        private static Label CreateCardHeader(string text)
+        private static Label CreateCardTitle(string text)
         {
             Label lbl = new Label();
             lbl.Text = text;
             lbl.UseMnemonic = false;
-            lbl.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-            lbl.ForeColor = ThemePalette.TextSecondary;
+            lbl.Font = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+            lbl.ForeColor = ThemePalette.TextPrimary;
             lbl.Dock = DockStyle.Top;
-            lbl.Height = 26;
+            lbl.Height = 28;
             return lbl;
         }
 
@@ -337,10 +452,11 @@ namespace PCOptimizer.UI.Forms
         {
             Label lbl = new Label();
             lbl.Text = "--";
-            lbl.Font = new Font("Segoe UI", 24f, FontStyle.Bold);
+            lbl.UseMnemonic = false;
+            lbl.Font = new Font("Segoe UI", 22f, FontStyle.Bold);
             lbl.ForeColor = ThemePalette.TextPrimary;
             lbl.Dock = DockStyle.Top;
-            lbl.Height = 46;
+            lbl.Height = 42;
             return lbl;
         }
 
@@ -349,7 +465,7 @@ namespace PCOptimizer.UI.Forms
             Label lbl = new Label();
             lbl.Text = "Loading...";
             lbl.UseMnemonic = false;
-            lbl.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
+            lbl.Font = new Font("Segoe UI", 8.8f, FontStyle.Regular);
             lbl.ForeColor = ThemePalette.TextSecondary;
             lbl.Dock = DockStyle.Fill;
             return lbl;
@@ -359,6 +475,7 @@ namespace PCOptimizer.UI.Forms
         {
             Label key = new Label();
             key.Text = keyText;
+            key.UseMnemonic = false;
             key.Font = new Font("Segoe UI", 9f, FontStyle.Regular);
             key.ForeColor = ThemePalette.TextSecondary;
             key.Dock = DockStyle.Fill;
@@ -367,12 +484,12 @@ namespace PCOptimizer.UI.Forms
             Label val = new Label();
             val.Text = "--";
             val.UseMnemonic = false;
-            val.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
+            val.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             val.ForeColor = ThemePalette.TextPrimary;
             val.Dock = DockStyle.Fill;
             val.TextAlign = ContentAlignment.MiddleLeft;
 
-            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 26f));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 25f));
             grid.Controls.Add(key, 0, rowIndex);
             grid.Controls.Add(val, 1, rowIndex);
             return val;
@@ -380,30 +497,22 @@ namespace PCOptimizer.UI.Forms
 
         private void RefreshDashboardAsync()
         {
-            if (_isRefreshing || IsDisposed)
-            {
-                return;
-            }
-
+            if (_isRefreshing || IsDisposed) return;
             _isRefreshing = true;
-            _btnRefresh.Enabled = false;
 
             Task.Factory.StartNew(delegate
             {
                 return _dashboardService.CaptureSnapshot();
             }).ContinueWith(delegate(Task<SystemSnapshot> task)
             {
-                if (IsDisposed)
-                {
-                    return;
-                }
+                if (IsDisposed) return;
 
                 try
                 {
                     if (task.IsFaulted)
                     {
                         _logger.Error("DashboardForm", "Snapshot capture failed.", task.Exception);
-                        _lblSubtitle.Text = "Unable to refresh some metrics. Check logs for details.";
+                        _lblOverviewHost.Text = "Unable to refresh some metrics. Check local logs for details.";
                     }
                     else if (task.Result != null)
                     {
@@ -413,7 +522,6 @@ namespace PCOptimizer.UI.Forms
                 finally
                 {
                     _isRefreshing = false;
-                    _btnRefresh.Enabled = true;
                 }
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -423,51 +531,63 @@ namespace PCOptimizer.UI.Forms
             string machine = snapshot.OsInfo != null && !string.IsNullOrEmpty(snapshot.OsInfo.MachineName)
                 ? snapshot.OsInfo.MachineName
                 : Environment.MachineName;
+            string osName = snapshot.OsInfo != null && !string.IsNullOrEmpty(snapshot.OsInfo.WindowsProductName)
+                ? snapshot.OsInfo.WindowsProductName
+                : "Windows";
 
-            _lblSubtitle.Text = string.Format(
+            _lblOverviewHost.Text = string.Format(
                 CultureInfo.InvariantCulture,
-                "Host: {0}  •  Last updated {1:HH:mm:ss}",
+                "{0}  •  {1}  •  Last refreshed {2:HH:mm:ss}",
                 machine,
+                osName,
                 DateTime.Now);
 
-            // CPU
+            UpdateHealthBadge(snapshot);
+
             if (snapshot.Cpu != null)
             {
                 _lblCpuValue.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", snapshot.Cpu.UsagePercent);
                 _prgCpu.Value = snapshot.Cpu.UsagePercent;
-                _prgCpu.FillColor = snapshot.Cpu.UsagePercent >= 85.0 ? ThemePalette.WarningAmber : ThemePalette.PrimaryBlue;
+                _prgCpu.FillColor = GetStatusColor(snapshot.Cpu.UsagePercent, 75, 90);
                 _lblCpuDetail.Text = string.Format(
                     CultureInfo.InvariantCulture,
                     "{0} ({1} logical cores)",
                     snapshot.Cpu.ProcessorName ?? "CPU",
                     snapshot.Cpu.LogicalProcessorCount);
+
+                _cpuSparkline.AddSample(snapshot.Cpu.UsagePercent);
+                _cpuHistoryChart.AddSample(snapshot.Cpu.UsagePercent);
+                _lblCpuChartBadge.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", snapshot.Cpu.UsagePercent);
+                _lblProcessorValue.Text = snapshot.Cpu.ProcessorName ?? "CPU";
             }
 
-            // RAM
             if (snapshot.Memory != null)
             {
                 _lblRamValue.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", snapshot.Memory.UsagePercent);
                 _prgRam.Value = snapshot.Memory.UsagePercent;
-                _prgRam.FillColor = snapshot.Memory.UsagePercent >= 85.0 ? ThemePalette.WarningAmber : ThemePalette.PrimaryBlue;
+                _prgRam.FillColor = GetStatusColor(snapshot.Memory.UsagePercent, 75, 90);
                 _lblRamDetail.Text = string.Format(
                     CultureInfo.InvariantCulture,
-                    "Used {0} / {1}  •  {2} available",
+                    "Used {0} / {1}  •  {2} free",
                     ByteFormatter.FormatBytes(snapshot.Memory.UsedPhysicalBytes),
                     ByteFormatter.FormatBytes(snapshot.Memory.TotalPhysicalBytes),
                     ByteFormatter.FormatBytes(snapshot.Memory.AvailablePhysicalBytes));
+
+                _ramSparkline.AddSample(snapshot.Memory.UsagePercent);
+                _ramHistoryChart.AddSample(snapshot.Memory.UsagePercent);
+                _lblRamChartBadge.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", snapshot.Memory.UsagePercent);
+                _lblInstalledRamValue.Text = ByteFormatter.FormatBytes(snapshot.Memory.TotalPhysicalBytes);
             }
 
-            // Storage
             _lblDiskValue.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", snapshot.TotalDiskUsagePercent);
             _prgDisk.Value = snapshot.TotalDiskUsagePercent;
-            _prgDisk.FillColor = snapshot.TotalDiskUsagePercent >= 90.0 ? ThemePalette.WarningAmber : ThemePalette.PrimaryBlue;
+            _prgDisk.FillColor = GetStatusColor(snapshot.TotalDiskUsagePercent, 80, 92);
             _lblDiskDetail.Text = string.Format(
                 CultureInfo.InvariantCulture,
-                "Available {0} of {1}",
+                "{0} available of {1} total",
                 ByteFormatter.FormatBytes(snapshot.TotalDiskAvailableBytes),
                 ByteFormatter.FormatBytes(snapshot.TotalDiskBytes));
 
-            // OS & Architecture
             if (snapshot.OsInfo != null)
             {
                 _lblOsValue.Text = snapshot.OsInfo.WindowsProductName;
@@ -477,14 +597,10 @@ namespace PCOptimizer.UI.Forms
                 _lblOsArchValue.Text = snapshot.OsInfo.OsArchitectureLabel;
                 _lblProcArchValue.Text = snapshot.OsInfo.ProcessArchitectureLabel;
                 _lblUptimeValue.Text = ByteFormatter.FormatUptime(snapshot.OsInfo.SystemUptime);
-                _lblHardwareValue.Text = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "{0}  •  {1}",
-                    snapshot.OsInfo.FormFactor ?? "Desktop",
-                    snapshot.OsInfo.BatterySummary ?? "N/A");
+                _lblDeviceTypeValue.Text = snapshot.OsInfo.FormFactor ?? "Desktop";
+                _lblBatteryValue.Text = snapshot.OsInfo.BatterySummary ?? "N/A";
             }
 
-            // Last Cleanup
             if (snapshot.LastCleanup != null && snapshot.LastCleanup.HasRun && snapshot.LastCleanup.LastCleanupUtc.HasValue)
             {
                 _lblCleanupTimeValue.Text = snapshot.LastCleanup.LastCleanupUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -502,35 +618,117 @@ namespace PCOptimizer.UI.Forms
                 _lblCleanupFilesValue.Text = "No cleanup history yet";
             }
 
-            // Drives
-            UpdateDriveList(snapshot.Disks);
+            UpdateDriveCards(snapshot.Disks);
         }
 
-        private void UpdateDriveList(IList<DiskInfo> disks)
+        private void UpdateHealthBadge(SystemSnapshot snapshot)
         {
-            _lvDrives.BeginUpdate();
+            double cpu = snapshot.Cpu != null ? snapshot.Cpu.UsagePercent : 0;
+            double ram = snapshot.Memory != null ? snapshot.Memory.UsagePercent : 0;
+            double disk = snapshot.TotalDiskUsagePercent;
+
+            if (cpu >= 90 || ram >= 90 || disk >= 92)
+            {
+                _lblHealthBadge.Text = "Attention Needed";
+                _lblHealthBadge.ForeColor = ThemePalette.DangerRed;
+                _lblHealthBadge.BackColor = ThemePalette.DangerLight;
+            }
+            else if (cpu >= 75 || ram >= 80 || disk >= 85)
+            {
+                _lblHealthBadge.Text = "Moderate Load";
+                _lblHealthBadge.ForeColor = ThemePalette.WarningAmber;
+                _lblHealthBadge.BackColor = ThemePalette.WarningLight;
+            }
+            else
+            {
+                _lblHealthBadge.Text = "System Healthy";
+                _lblHealthBadge.ForeColor = ThemePalette.SuccessGreen;
+                _lblHealthBadge.BackColor = ThemePalette.SuccessLight;
+            }
+        }
+
+        private static Color GetStatusColor(double value, double warnThreshold, double dangerThreshold)
+        {
+            if (value >= dangerThreshold) return ThemePalette.DangerRed;
+            if (value >= warnThreshold) return ThemePalette.WarningAmber;
+            return ThemePalette.PrimaryBlue;
+        }
+
+        private void UpdateDriveCards(IList<DiskInfo> disks)
+        {
+            _drivesFlow.SuspendLayout();
             try
             {
-                _lvDrives.Items.Clear();
-                if (disks == null) return;
+                _drivesFlow.Controls.Clear();
+                if (disks == null || disks.Count == 0)
+                {
+                    Label empty = new Label();
+                    empty.Text = "No fixed drives detected.";
+                    empty.ForeColor = ThemePalette.TextSecondary;
+                    empty.AutoSize = true;
+                    _drivesFlow.Controls.Add(empty);
+                    return;
+                }
 
                 for (int i = 0; i < disks.Count; i++)
                 {
-                    DiskInfo d = disks[i];
-                    ListViewItem item = new ListViewItem(d.Name);
-                    item.SubItems.Add(d.VolumeLabel);
-                    item.SubItems.Add(d.DriveFormat);
-                    item.SubItems.Add(ByteFormatter.FormatBytes(d.UsedSpaceBytes));
-                    item.SubItems.Add(ByteFormatter.FormatBytes(d.AvailableFreeSpaceBytes));
-                    item.SubItems.Add(ByteFormatter.FormatBytes(d.TotalSizeBytes));
-                    item.SubItems.Add(string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", d.UsagePercent));
-                    _lvDrives.Items.Add(item);
+                    _drivesFlow.Controls.Add(CreateDriveCard(disks[i]));
                 }
             }
             finally
             {
-                _lvDrives.EndUpdate();
+                _drivesFlow.ResumeLayout(true);
             }
+        }
+
+        private static Panel CreateDriveCard(DiskInfo d)
+        {
+            RoundedCardPanel card = new RoundedCardPanel();
+            card.Size = new Size(280, 114);
+            card.Margin = new Padding(0, 4, 12, 8);
+            card.Padding = new Padding(14, 12, 14, 12);
+            card.CardBackColor = ThemePalette.SubtleSurface;
+
+            Label lblTitle = new Label();
+            lblTitle.Text = string.Format(CultureInfo.InvariantCulture, "{0}  {1} ({2})", d.Name, d.VolumeLabel, d.DriveFormat);
+            lblTitle.UseMnemonic = false;
+            lblTitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            lblTitle.ForeColor = ThemePalette.TextPrimary;
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(14, 12);
+
+            Label lblPct = new Label();
+            lblPct.Text = string.Format(CultureInfo.InvariantCulture, "{0:0.0}%", d.UsagePercent);
+            lblPct.UseMnemonic = false;
+            lblPct.Font = new Font("Segoe UI", 9.2f, FontStyle.Bold);
+            lblPct.ForeColor = GetStatusColor(d.UsagePercent, 80, 92);
+            lblPct.AutoSize = true;
+            lblPct.Location = new Point(220, 12);
+
+            ProgressBarEx bar = new ProgressBarEx();
+            bar.Location = new Point(14, 42);
+            bar.Size = new Size(250, 8);
+            bar.Value = d.UsagePercent;
+            bar.FillColor = GetStatusColor(d.UsagePercent, 80, 92);
+
+            Label lblSpace = new Label();
+            lblSpace.Text = string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} free of {1}  •  {2} used",
+                ByteFormatter.FormatBytes(d.AvailableFreeSpaceBytes),
+                ByteFormatter.FormatBytes(d.TotalSizeBytes),
+                ByteFormatter.FormatBytes(d.UsedSpaceBytes));
+            lblSpace.UseMnemonic = false;
+            lblSpace.Font = new Font("Segoe UI", 8.3f, FontStyle.Regular);
+            lblSpace.ForeColor = ThemePalette.TextSecondary;
+            lblSpace.Location = new Point(14, 62);
+            lblSpace.Size = new Size(252, 34);
+
+            card.Controls.Add(lblTitle);
+            card.Controls.Add(lblPct);
+            card.Controls.Add(bar);
+            card.Controls.Add(lblSpace);
+            return card;
         }
     }
 }

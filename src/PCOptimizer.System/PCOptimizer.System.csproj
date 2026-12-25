@@ -62,6 +62,8 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Cleanup\JunkCleanerService.cs" />
+    <Compile Include="Diagnostics\HealthCheckService.cs" />
     <Compile Include="Memory\MemoryMonitorService.cs" />
     <Compile Include="Memory\NativeMemoryApi.cs" />
     <Compile Include="Processes\CpuMonitorService.cs" />

@@ -7,7 +7,7 @@ namespace PCOptimizer.UI.Controls
     public class RoundedCardPanel : Panel
     {
         private int _cornerRadius = 12;
-        private Color _cardBackColor = ThemePalette.White;
+        private Color _cardBackColor = ThemePalette.Surface;
         private Color _borderColor = ThemePalette.Border;
 
         public RoundedCardPanel()
@@ -19,7 +19,7 @@ namespace PCOptimizer.UI.Controls
                 ControlStyles.ResizeRedraw,
                 true);
             BackColor = Color.Transparent;
-            Padding = new Padding(18);
+            Padding = new Padding(20);
         }
 
         public int CornerRadius
@@ -43,15 +43,23 @@ namespace PCOptimizer.UI.Controls
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
-            if (rect.Width <= 0 || rect.Height <= 0)
+
+            if (Width <= 6 || Height <= 6)
             {
                 return;
             }
 
-            using (GraphicsPath path = CreateRoundedPath(rect, _cornerRadius))
+            Rectangle shadowRect = new Rectangle(1, 2, Width - 3, Height - 4);
+            Rectangle cardRect = new Rectangle(0, 0, Width - 3, Height - 4);
+
+            using (GraphicsPath shadowPath = CreateRoundedPath(shadowRect, _cornerRadius))
+            using (SolidBrush shadowBrush = new SolidBrush(ThemePalette.CardShadow))
+            {
+                e.Graphics.FillPath(shadowBrush, shadowPath);
+            }
+
+            using (GraphicsPath path = CreateRoundedPath(cardRect, _cornerRadius))
             using (SolidBrush fill = new SolidBrush(_cardBackColor))
             using (Pen border = new Pen(_borderColor, 1f))
             {
