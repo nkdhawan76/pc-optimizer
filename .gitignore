@@ -57,6 +57,7 @@ TestResults/
 
 # Installer outputs
 InstallerOutput/
+installer/output/
 
 # Operating system files
 .DS_Store

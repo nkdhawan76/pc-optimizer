@@ -21,10 +21,16 @@ namespace PCOptimizer.UI
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            if (args != null && args.Length > 0 && string.Equals(args[0], "--uninstall", StringComparison.OrdinalIgnoreCase))
+            {
+                RunUninstall();
+                return;
+            }
 
             IAppLogger logger = new FileAppLogger();
             logger.Info("Startup", string.Format(
@@ -105,6 +111,49 @@ namespace PCOptimizer.UI
             }
 
             logger.Info("Shutdown", "PC Optimizer exited cleanly.");
+        }
+
+        private static void RunUninstall()
+        {
+            DialogResult confirm = MessageBox.Show(
+                "Uninstall PC Optimizer from this computer?\r\n\r\nYour personal files will not be touched.",
+                "Uninstall PC Optimizer",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
+
+            try
+            {
+                string desktopLink = global::System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    "PC Optimizer.lnk");
+                if (global::System.IO.File.Exists(desktopLink)) global::System.IO.File.Delete(desktopLink);
+
+                string startMenuDir = global::System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    "PC Optimizer");
+                if (global::System.IO.Directory.Exists(startMenuDir)) global::System.IO.Directory.Delete(startMenuDir, true);
+
+                using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall", true))
+                {
+                    if (key != null) key.DeleteSubKeyTree("PCOptimizer", false);
+                }
+
+                string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+                string cmd = string.Format("/c timeout /t 2 /nobreak > nul & rmdir /s /q \"{0}\"", appDir);
+                global::System.Diagnostics.Process.Start(new global::System.Diagnostics.ProcessStartInfo("cmd.exe", cmd)
+                {
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+
+                MessageBox.Show("PC Optimizer has been uninstalled.", "Uninstall Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Uninstall encountered an error: " + ex.Message, "Uninstall PC Optimizer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
     }
 }
