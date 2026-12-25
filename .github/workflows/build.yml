@@ -1,0 +1,56 @@
+name: PC Optimizer CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "fix/**"
+      - "hotfix/**"
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Test (${{ matrix.platform }})
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - x86
+          - x64
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Solution
+        run: >
+          msbuild PCOptimizer.sln
+          /m
+          /p:Configuration=Release
+          /p:Platform=${{ matrix.platform }}
+          /verbosity:minimal
+
+      - name: Run Core Tests
+        run: .\tests\PCOptimizer.Core.Tests\bin\${{ matrix.platform }}\Release\PCOptimizer.Core.Tests.exe
+
+      - name: Run System Tests
+        run: .\tests\PCOptimizer.System.Tests\bin\${{ matrix.platform }}\Release\PCOptimizer.System.Tests.exe
+
+      - name: Run Integration Tests
+        run: .\tests\PCOptimizer.Integration.Tests\bin\${{ matrix.platform }}\Release\PCOptimizer.Integration.Tests.exe

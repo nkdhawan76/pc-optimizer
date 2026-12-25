@@ -1,0 +1,56 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+
+# NuGet
+packages/
+*.nupkg
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.old
+
+# Test results
+TestResults/
+*.trx
+
+# Local database files
+*.db
+*.db-shm
+*.db-wal
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Signing certificates and private keys
+*.pfx
+*.p12
+*.snk
+
+# Installer outputs
+InstallerOutput/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
