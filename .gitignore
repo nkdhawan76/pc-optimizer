@@ -13,6 +13,10 @@
 x64/
 x86/
 [Aa]rtifacts/
+/*.exe
+/*.exe.config
+/*.dll
+/*.pdb
 
 # NuGet
 packages/

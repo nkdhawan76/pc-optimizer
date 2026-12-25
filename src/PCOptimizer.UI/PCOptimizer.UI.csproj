@@ -88,4 +88,9 @@
     <None Include="app.manifest" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
+    <PostBuildEvent>xcopy /Y /Q "$(TargetDir)PCOptimizer.exe" "$(SolutionDir)" &gt; nul
+xcopy /Y /Q "$(TargetDir)PCOptimizer.exe.config" "$(SolutionDir)" &gt; nul
+xcopy /Y /Q "$(TargetDir)*.dll" "$(SolutionDir)" &gt; nul</PostBuildEvent>
+  </PropertyGroup>
 </Project>
