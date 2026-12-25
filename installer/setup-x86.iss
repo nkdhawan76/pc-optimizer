@@ -1,0 +1,49 @@
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
+
+[Setup]
+AppId={{8E9F4E2B-7B1A-4E6B-9E3A-1D0E4C8A1001}
+AppName=PC Optimizer
+AppVersion={#AppVersion}
+AppPublisher=PC Optimizer
+AppPublisherURL=https://github.com/nkdhawan76/pc-optimizer
+AppSupportURL=https://github.com/nkdhawan76/pc-optimizer/issues
+AppUpdatesURL=https://github.com/nkdhawan76/pc-optimizer/releases
+DefaultDirName={autopf}\PC Optimizer
+DefaultGroupName=PC Optimizer
+DisableProgramGroupPage=yes
+MinVersion=6.1sp1
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+OutputDir=..\artifacts\installer
+OutputBaseFilename=PCOptimizer-Setup-{#AppVersion}-x86
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayIcon={app}\PCOptimizer.exe
+#ifdef SignToolName
+SignTool={#SignToolName}
+SignedUninstaller=yes
+#endif
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.System.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\PCOptimizer.UI\bin\x86\Release\PCOptimizer.Infrastructure.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\PC Optimizer"; Filename: "{app}\PCOptimizer.exe"
+Name: "{group}\Uninstall PC Optimizer"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\PC Optimizer"; Filename: "{app}\PCOptimizer.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\PCOptimizer.exe"; Description: "{cm:LaunchProgram,PC Optimizer}"; Flags: nowait postinstall skipifsilent

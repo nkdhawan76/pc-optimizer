@@ -42,6 +42,7 @@ namespace PCOptimizer.UI.Forms
         private Label _lblOsArchValue;
         private Label _lblProcArchValue;
         private Label _lblUptimeValue;
+        private Label _lblHardwareValue;
 
         // Last cleanup card
         private Label _lblCleanupTimeValue;
@@ -165,7 +166,7 @@ namespace PCOptimizer.UI.Forms
             // Row 2: 2 detail cards (System Info & Last Cleanup)
             TableLayoutPanel middleRow = new TableLayoutPanel();
             middleRow.Dock = DockStyle.Top;
-            middleRow.Height = 200;
+            middleRow.Height = 226;
             middleRow.ColumnCount = 2;
             middleRow.RowCount = 1;
             middleRow.Margin = new Padding(0, 0, 0, 16);
@@ -231,7 +232,7 @@ namespace PCOptimizer.UI.Forms
             TableLayoutPanel grid = new TableLayoutPanel();
             grid.Dock = DockStyle.Fill;
             grid.ColumnCount = 2;
-            grid.RowCount = 5;
+            grid.RowCount = 6;
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 145f));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
 
@@ -240,6 +241,7 @@ namespace PCOptimizer.UI.Forms
             _lblOsArchValue = AddKeyValueRow(grid, 2, "OS Architecture");
             _lblProcArchValue = AddKeyValueRow(grid, 3, "App Process");
             _lblUptimeValue = AddKeyValueRow(grid, 4, "System Uptime");
+            _lblHardwareValue = AddKeyValueRow(grid, 5, "Device / Battery");
 
             card.Controls.Add(grid);
             card.Controls.Add(header);
@@ -472,6 +474,11 @@ namespace PCOptimizer.UI.Forms
                 _lblOsArchValue.Text = snapshot.OsInfo.OsArchitectureLabel;
                 _lblProcArchValue.Text = snapshot.OsInfo.ProcessArchitectureLabel;
                 _lblUptimeValue.Text = ByteFormatter.FormatUptime(snapshot.OsInfo.SystemUptime);
+                _lblHardwareValue.Text = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{0}  •  {1}",
+                    snapshot.OsInfo.FormFactor ?? "Desktop",
+                    snapshot.OsInfo.BatterySummary ?? "N/A");
             }
 
             // Last Cleanup

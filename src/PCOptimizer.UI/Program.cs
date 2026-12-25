@@ -4,6 +4,8 @@ using PCOptimizer.Core.Interfaces;
 using PCOptimizer.Core.Services;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
+using PCOptimizer.Infrastructure.Security;
+using PCOptimizer.Infrastructure.Updates;
 using PCOptimizer.System.Memory;
 using PCOptimizer.System.Processes;
 using PCOptimizer.System.Storage;
@@ -56,7 +58,13 @@ namespace PCOptimizer.UI
                 cleanupHistory,
                 logger);
 
-            using (MainForm mainForm = new MainForm(dashboardService, logger))
+            IUpdateService updateService = new GitHubReleaseUpdateService(
+                "0.1.0",
+                new Sha256HashVerifier(),
+                new AuthenticodeSignatureVerifier(),
+                logger);
+
+            using (MainForm mainForm = new MainForm(dashboardService, updateService, logger))
             {
                 Application.Run(mainForm);
             }

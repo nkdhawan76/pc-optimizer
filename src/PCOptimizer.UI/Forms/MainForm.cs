@@ -19,9 +19,10 @@ namespace PCOptimizer.UI.Forms
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
         private bool _isSidebarCollapsed;
 
-        public MainForm(IDashboardService dashboardService, IAppLogger logger)
+        public MainForm(IDashboardService dashboardService, IUpdateService updateService, IAppLogger logger)
         {
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
+            if (updateService == null) throw new ArgumentNullException("updateService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
@@ -81,7 +82,7 @@ namespace PCOptimizer.UI.Forms
             Controls.Add(_sidebar);
 
             // Build navigation items (added in reverse order because DockStyle.Top stacks bottom-up)
-            Control settingsView = new SettingsControl(_logger);
+            Control settingsView = new SettingsControl(_logger, updateService);
             Control toolsView = new PlaceholderModuleControl("System Tools", "PHASE 4", "Installed applications, running processes, network adapters, and OS diagnostics will be implemented in Phase 4.");
             Control diskView = new PlaceholderModuleControl("Disk Analyzer", "PHASE 4", "Drive storage breakdown, folder size analysis, large file finder, and hash-based duplicate detection will be implemented in Phase 4.");
             Control startupView = new PlaceholderModuleControl("Startup Manager", "PHASE 4", "Reversible startup application and registry entry management will be implemented in Phase 4.");

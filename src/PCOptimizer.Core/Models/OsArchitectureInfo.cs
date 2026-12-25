@@ -14,5 +14,9 @@ namespace PCOptimizer.Core.Models
         public string ProcessArchitectureLabel { get; set; }
         public string MachineName { get; set; }
         public TimeSpan SystemUptime { get; set; }
+        public string FormFactor { get; set; }
+        public bool HasBattery { get; set; }
+        public string BatterySummary { get; set; }
+        public string GpuName { get; set; }
     }
 }
