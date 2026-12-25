@@ -127,8 +127,7 @@ namespace PCOptimizer.UI.Forms
             _btnToggleSidebar.FlatStyle = FlatStyle.Flat;
             _btnToggleSidebar.FlatAppearance.BorderSize = 0;
             _btnToggleSidebar.Size = new Size(30, 30);
-            _btnToggleSidebar.Location = new Point(196, 20);
-            _btnToggleSidebar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnToggleSidebar.Location = new Point(194, 21);
             _btnToggleSidebar.Cursor = Cursors.Hand;
             _sidebarToolTip.SetToolTip(_btnToggleSidebar, "Collapse / Expand Sidebar");
             _btnToggleSidebar.Paint += delegate(object s, PaintEventArgs e)

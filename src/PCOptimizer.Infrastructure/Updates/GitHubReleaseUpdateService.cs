@@ -90,7 +90,25 @@ namespace PCOptimizer.Infrastructure.Updates
                 ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
 
                 _logger.Info("UpdateService", "Checking GitHub Releases for latest stable version.");
-                string json = DownloadString(LatestReleaseApiUrl);
+                string json;
+                try
+                {
+                    json = DownloadString(LatestReleaseApiUrl);
+                }
+                catch (WebException wex)
+                {
+                    HttpWebResponse httpResp = wex.Response as HttpWebResponse;
+                    if (httpResp != null && httpResp.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        return new UpdateCheckResult
+                        {
+                            CurrentVersion = _currentVersion,
+                            IsUpdateAvailable = false,
+                            Message = "No published releases found on GitHub yet. You are running v" + _currentVersion + "."
+                        };
+                    }
+                    throw;
+                }
                 UpdateReleaseInfo release = ParseLatestRelease(json);
 
                 if (release == null || string.IsNullOrWhiteSpace(release.Version))
