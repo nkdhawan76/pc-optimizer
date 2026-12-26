@@ -93,7 +93,7 @@ namespace PCOptimizer.UI.Forms
             card.Dock = DockStyle.Fill;
             card.Margin = new Padding(0, 0, 0, 12);
 
-            Label lblTitle = new Label { Text = "RAM Optimizer & Process Memory", UseMnemonic = false, Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = ThemePalette.TextPrimary, AutoSize = true, Location = new Point(20, 14) };
+            Label lblTitle = new Label { Text = "RAM Manager & Process Memory", UseMnemonic = false, Font = new Font("Segoe UI", 12.5f, FontStyle.Bold), ForeColor = ThemePalette.TextPrimary, AutoSize = true, Location = new Point(20, 14) };
             _lblStatus = new Label { Text = "Windows manages standby memory automatically. Use optional trim only when needed.", UseMnemonic = false, Font = new Font("Segoe UI", 8.8f), ForeColor = ThemePalette.TextSecondary, AutoSize = true, Location = new Point(20, 40) };
 
             _lblUsedRam = new Label { Text = "Used: --", UseMnemonic = false, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ThemePalette.TextPrimary, AutoSize = true, Location = new Point(20, 68) };

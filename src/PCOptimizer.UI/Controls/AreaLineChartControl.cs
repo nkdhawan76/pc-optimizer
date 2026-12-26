@@ -10,7 +10,7 @@ namespace PCOptimizer.UI.Controls
     public sealed class AreaLineChartControl : Control
     {
         private readonly List<double> _samples = new List<double>();
-        private int _maxSamples = 30;
+        private int _maxSamples = 60;
         private Color _lineColor = ThemePalette.PrimaryBlue;
         private bool _compactSparkline;
 

@@ -203,7 +203,7 @@ namespace PCOptimizer.UI.Forms
             SidebarButton btnTools = AddNavItem(AppIconKind.Tools, "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem(AppIconKind.Disk, "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem(AppIconKind.Startup, "Startup Manager", startupView);
-            SidebarButton btnRam = AddNavItem(AppIconKind.Ram, "RAM Optimizer", _ramView);
+            SidebarButton btnRam = AddNavItem(AppIconKind.Ram, "RAM Manager", _ramView);
             SidebarButton btnCleaner = AddNavItem(AppIconKind.Cleaner, "Junk Cleaner", cleanerView);
             SidebarButton btnHealthCheck = AddNavItem(AppIconKind.ShieldCheck, "PC Health Check", healthCheckView);
             SidebarButton btnDashboard = AddNavItem(AppIconKind.Dashboard, "Dashboard", _dashboardView);
