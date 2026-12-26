@@ -59,6 +59,7 @@
     <Compile Include="Helpers\ByteFormatter.cs" />
     <Compile Include="Helpers\ProtectedPathGuard.cs" />
     <Compile Include="Helpers\SemanticVersionComparer.cs" />
+    <Compile Include="Helpers\SensorValueSanitizer.cs" />
     <Compile Include="Interfaces\IAppLogger.cs" />
     <Compile Include="Interfaces\IAdvancedModuleServices.cs" />
     <Compile Include="Interfaces\IPhase2Services.cs" />

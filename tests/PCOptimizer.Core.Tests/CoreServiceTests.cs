@@ -114,6 +114,26 @@ namespace PCOptimizer.Core.Tests
             public void Warning(string category, string message) { }
             public void Error(string category, string message, Exception exception) { }
         }
+
+        [TestMethod]
+        public void SensorValueSanitizer_MasksZeroPowerTempAndPackedSmartValues()
+        {
+            Assert.AreEqual("N/A", SensorValueSanitizer.FormatSensorValue("Power", 0f, true), "Zero power without access -> N/A");
+            Assert.AreEqual("N/A", SensorValueSanitizer.FormatSensorValue("Temperature", 0f, true), "Zero temp without access -> N/A");
+            Assert.AreEqual("0", SensorValueSanitizer.FormatSensorValue("Load", 0f, true), "Zero load is valid");
+            Assert.AreEqual("31", SensorValueSanitizer.FormatSensorValue("Temperature", 31f, true), "Nonzero temp preserved");
+            Assert.AreEqual("N/A", SensorValueSanitizer.FormatSensorValue("Clock", null, false), "Null clock -> N/A");
+
+            Assert.AreEqual(null, SensorValueSanitizer.SanitizeSmartReportLine("Serial Number: ABC123"), "Serial line redacted");
+            string packed188 = SensorValueSanitizer.SanitizeSmartReportLine("  188, Command Timeout, 4.295033E+09, 0");
+            Assert.IsTrue(packed188.Contains("(packed raw hidden)"), "ID 188 packed value masked");
+            string packed190 = SensorValueSanitizer.SanitizeSmartReportLine("  190, Airflow Temperature, 4.542956E+08, 0");
+            Assert.IsTrue(packed190.Contains("(packed raw hidden)"), "ID 190 packed value masked");
+            string packed194 = SensorValueSanitizer.SanitizeSmartReportLine("  194, Temperature, 4.724464E+10, 0");
+            Assert.IsTrue(packed194.Contains("(packed raw hidden)"), "ID 194 packed value masked");
+            string normal5 = SensorValueSanitizer.SanitizeSmartReportLine("    5, Reallocated Sectors Count, 0, 0");
+            Assert.IsTrue(normal5.Contains("Reallocated Sectors Count") && !normal5.Contains("packed raw hidden"), "ID 5 preserved");
+        }
     }
 
     internal static class Program

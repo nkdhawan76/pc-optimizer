@@ -3,7 +3,9 @@ using System.Globalization;
 using System.IO;
 using System.Security.Principal;
 using System.Text;
+using System.Threading;
 using LibreHardwareMonitor.Hardware;
+using PCOptimizer.Core.Helpers;
 
 namespace SensorSpike
 {
@@ -75,17 +77,20 @@ namespace SensorSpike
             try
             {
                 computer.Open();
-                computer.Accept(new UpdateVisitor());
+                UpdateVisitor visitor = new UpdateVisitor();
+                computer.Accept(visitor);
+                Thread.Sleep(1000);
+                computer.Accept(visitor);
 
                 foreach (IHardware hw in computer.Hardware)
                 {
                     sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "[Hardware] {0} (Type={1})", hw.Name, hw.HardwareType));
-                    DumpSensors(sb, hw.Sensors, "  ");
+                    DumpSensors(sb, hw.Sensors, "  ", !isAdmin);
 
                     foreach (IHardware sub in hw.SubHardware)
                     {
                         sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  [SubHardware] {0} (Type={1})", sub.Name, sub.HardwareType));
-                        DumpSensors(sb, sub.Sensors, "    ");
+                        DumpSensors(sb, sub.Sensors, "    ", !isAdmin);
                     }
 
                     if (hw.HardwareType == HardwareType.Storage)
@@ -128,7 +133,7 @@ namespace SensorSpike
             return 0;
         }
 
-        private static void DumpSensors(StringBuilder sb, ISensor[] sensors, string indent)
+        private static void DumpSensors(StringBuilder sb, ISensor[] sensors, string indent, bool treatZeroAsUnavailable)
         {
             if (sensors == null || sensors.Length == 0)
             {
@@ -139,9 +144,10 @@ namespace SensorSpike
             for (int i = 0; i < sensors.Length; i++)
             {
                 ISensor s = sensors[i];
-                string valText = s.Value.HasValue
-                    ? s.Value.Value.ToString("0.##", CultureInfo.InvariantCulture)
-                    : "N/A";
+                string valText = SensorValueSanitizer.FormatSensorValue(
+                    s.SensorType.ToString(),
+                    s.Value,
+                    treatZeroAsUnavailable || s.SensorType == SensorType.Power);
                 sb.AppendLine(string.Format(
                     CultureInfo.InvariantCulture,
                     "{0}- {1} [{2}]: {3}",
@@ -168,12 +174,12 @@ namespace SensorSpike
                 int printed = 0;
                 for (int i = 0; i < lines.Length && printed < 20; i++)
                 {
-                    string line = lines[i];
-                    if (line.IndexOf("Serial", StringComparison.OrdinalIgnoreCase) >= 0)
+                    string sanitized = SensorValueSanitizer.SanitizeSmartReportLine(lines[i]);
+                    if (sanitized == null)
                     {
                         continue;
                     }
-                    sb.AppendLine("    " + line.TrimEnd());
+                    sb.AppendLine("    " + sanitized);
                     printed++;
                 }
             }
