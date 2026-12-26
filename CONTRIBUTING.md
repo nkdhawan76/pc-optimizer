@@ -8,18 +8,26 @@
 - `fix/<name>`: bug fixes branched from `develop`
 - `hotfix/<name>`: urgent fixes branched from `main`
 
-## Commit Convention
+## Commit Convention & DCO Sign-Off
 
-Use Conventional Commits:
+All commits must follow Conventional Commits **and** include a Developer Certificate of Origin (DCO) `Signed-off-by` line (`git commit -s`):
 
 ```text
 type(scope): clear description
+
+Signed-off-by: Your Name <your.email@example.com>
 ```
+
+By adding `Signed-off-by`, you certify that you wrote the contribution or otherwise have the right to submit it under the project's [MIT License](LICENSE).
 
 Examples:
 - `feat(cleaner): add safe temporary file scanner`
 - `fix(ram): correct available memory calculation`
 - `test(core): add ByteFormatter unit tests`
+
+## Community Standards
+
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md) in all issues, pull requests, and discussions.
 
 ## Pre-Commit Checklist
 

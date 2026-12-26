@@ -75,8 +75,8 @@
     <EmbeddedResource Include="..\PCOptimizer.UI\bin\$(Platform)\Release\PCOptimizer.Infrastructure.dll">
       <Link>Payload\PCOptimizer.Infrastructure.dll</Link>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\installer\LICENSE-EULA.txt">
-      <Link>Payload\LICENSE-EULA.txt</Link>
+    <EmbeddedResource Include="..\..\LICENSE">
+      <Link>Payload\LICENSE.txt</Link>
     </EmbeddedResource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

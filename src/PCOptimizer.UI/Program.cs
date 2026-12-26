@@ -2,7 +2,6 @@ using System;
 using System.Windows.Forms;
 using PCOptimizer.Core.Interfaces;
 using PCOptimizer.Core.Services;
-using PCOptimizer.Infrastructure.Licensing;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
@@ -87,25 +86,6 @@ namespace PCOptimizer.UI
                 new AuthenticodeSignatureVerifier(),
                 logger);
 
-            IDeviceIdentityProvider deviceProvider = new DpapiDeviceIdentityProvider();
-            ILicenseTokenStore tokenStore = new DpapiLicenseTokenStore();
-            IAccountSessionStore sessionStore = new DpapiAccountSessionStore();
-
-            ILicenseService licenseService = new HttpLicenseService(
-                "https://licensing.pcoptimizer.local",
-                deviceProvider,
-                tokenStore,
-                logger,
-                7);
-
-            IAccountService accountService = new HttpAccountService(
-                "https://licensing.pcoptimizer.local",
-                deviceProvider,
-                sessionStore,
-                logger);
-
-            IFeatureEntitlementService entitlementService = new FeatureEntitlementService(licenseService, sessionStore);
-
             using (MainForm mainForm = new MainForm(
                 dashboardService,
                 healthCheckService,
@@ -116,9 +96,6 @@ namespace PCOptimizer.UI
                 diskMonitor,
                 systemToolsService,
                 updateService,
-                licenseService,
-                accountService,
-                entitlementService,
                 logger))
             {
                 Application.Run(mainForm);

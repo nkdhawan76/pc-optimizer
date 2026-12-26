@@ -11,7 +11,6 @@ namespace PCOptimizer.UI.Controls
         Startup,
         Disk,
         Tools,
-        License,
         Settings,
         Cpu,
         ShieldCheck
@@ -84,13 +83,6 @@ namespace PCOptimizer.UI.Controls
                         g.DrawLine(pen, x + w * 0.14f, y + h * 0.70f, x + w * 0.86f, y + h * 0.70f);
                         g.DrawEllipse(pen, x + w * 0.26f, y + h * 0.20f, w * 0.20f, h * 0.20f);
                         g.DrawEllipse(pen, x + w * 0.54f, y + h * 0.60f, w * 0.20f, h * 0.20f);
-                        break;
-
-                    case AppIconKind.License:
-                        g.DrawEllipse(pen, x + w * 0.12f, y + h * 0.26f, w * 0.40f, h * 0.40f);
-                        g.DrawLine(pen, x + w * 0.52f, y + h * 0.46f, x + w * 0.88f, y + h * 0.46f);
-                        g.DrawLine(pen, x + w * 0.74f, y + h * 0.46f, x + w * 0.74f, y + h * 0.64f);
-                        g.DrawLine(pen, x + w * 0.88f, y + h * 0.46f, x + w * 0.88f, y + h * 0.60f);
                         break;
 
                     case AppIconKind.Settings:

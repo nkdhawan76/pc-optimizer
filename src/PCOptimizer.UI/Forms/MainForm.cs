@@ -12,7 +12,6 @@ namespace PCOptimizer.UI.Forms
     public sealed class MainForm : Form
     {
         private readonly IAppLogger _logger;
-        private readonly IFeatureEntitlementService _entitlementService;
         private readonly DashboardForm _dashboardView;
         private readonly RamOptimizerForm _ramView;
         private readonly Panel _sidebar;
@@ -21,14 +20,12 @@ namespace PCOptimizer.UI.Forms
         private readonly PictureBox _picLogo;
         private readonly Label _lblBrand;
         private readonly Label _lblTagline;
-        private readonly RoundedCardPanel _proPromoCard;
         private readonly Label _lblBottomStatus;
         private readonly Label _lblBottomVersion;
         private readonly ToolTip _sidebarToolTip;
 
         private readonly List<SidebarButton> _navButtons = new List<SidebarButton>();
         private readonly Dictionary<SidebarButton, Control> _views = new Dictionary<SidebarButton, Control>();
-        private SidebarButton _btnLicense;
         private bool _isSidebarCollapsed;
         private int _targetSidebarWidth = 236;
         private readonly Timer _sidebarAnimTimer;
@@ -43,9 +40,6 @@ namespace PCOptimizer.UI.Forms
             IDiskMonitorService diskMonitorService,
             ISystemToolsService systemToolsService,
             IUpdateService updateService,
-            ILicenseService licenseService,
-            IAccountService accountService,
-            IFeatureEntitlementService entitlementService,
             IAppLogger logger)
         {
             if (dashboardService == null) throw new ArgumentNullException("dashboardService");
@@ -57,13 +51,9 @@ namespace PCOptimizer.UI.Forms
             if (diskMonitorService == null) throw new ArgumentNullException("diskMonitorService");
             if (systemToolsService == null) throw new ArgumentNullException("systemToolsService");
             if (updateService == null) throw new ArgumentNullException("updateService");
-            if (licenseService == null) throw new ArgumentNullException("licenseService");
-            if (accountService == null) throw new ArgumentNullException("accountService");
-            if (entitlementService == null) throw new ArgumentNullException("entitlementService");
             if (logger == null) throw new ArgumentNullException("logger");
 
             _logger = logger;
-            _entitlementService = entitlementService;
             _dashboardView = new DashboardForm(dashboardService, logger, NavigateToModule);
             _ramView = new RamOptimizerForm(ramOptimizerService, logger);
             _sidebarToolTip = new ToolTip();
@@ -155,47 +145,6 @@ namespace PCOptimizer.UI.Forms
             brandHeader.Controls.Add(_lblTagline);
             brandHeader.Controls.Add(_btnToggleSidebar);
 
-            // Bottom Pro Upgrade Card inside Sidebar
-            Panel promoWrapper = new Panel();
-            promoWrapper.Dock = DockStyle.Bottom;
-            promoWrapper.Height = 132;
-            promoWrapper.Padding = new Padding(12, 8, 12, 12);
-
-            _proPromoCard = new RoundedCardPanel();
-            _proPromoCard.Dock = DockStyle.Fill;
-            _proPromoCard.CardBackColor = ThemePalette.LightBlue;
-            _proPromoCard.BorderColor = Color.FromArgb(0xD0, 0xE3, 0xFF);
-            _proPromoCard.Padding = new Padding(12);
-
-            Label lblProTitle = new Label();
-            lblProTitle.Text = "PC Optimizer Pro";
-            lblProTitle.UseMnemonic = false;
-            lblProTitle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            lblProTitle.ForeColor = ThemePalette.TextPrimary;
-            lblProTitle.AutoSize = true;
-            lblProTitle.Location = new Point(12, 12);
-
-            Label lblProDesc = new Label();
-            lblProDesc.Text = "Unlock advanced tools, automation and detailed reports.";
-            lblProDesc.UseMnemonic = false;
-            lblProDesc.Font = new Font("Segoe UI", 7.8f, FontStyle.Regular);
-            lblProDesc.ForeColor = ThemePalette.TextSecondary;
-            lblProDesc.Location = new Point(12, 34);
-            lblProDesc.Size = new Size(184, 30);
-
-            ModernButton btnUpgrade = new ModernButton();
-            btnUpgrade.Text = "Upgrade to Pro  ->";
-            btnUpgrade.Variant = ModernButtonVariant.Primary;
-            btnUpgrade.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-            btnUpgrade.Location = new Point(12, 70);
-            btnUpgrade.Size = new Size(186, 30);
-            btnUpgrade.Click += delegate { if (_btnLicense != null) ActivateNavItem(_btnLicense); };
-
-            _proPromoCard.Controls.Add(lblProTitle);
-            _proPromoCard.Controls.Add(lblProDesc);
-            _proPromoCard.Controls.Add(btnUpgrade);
-            promoWrapper.Controls.Add(_proPromoCard);
-
             // Main area + Bottom Status Bar
             Panel mainContainer = new Panel();
             mainContainer.Dock = DockStyle.Fill;
@@ -224,7 +173,7 @@ namespace PCOptimizer.UI.Forms
             _lblBottomStatus.Location = new Point(18, 8);
 
             _lblBottomVersion = new Label();
-            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0}) • {1}", Environment.Is64BitProcess ? "x64" : "x86", _entitlementService.GetEffectiveEditionLabel());
+            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0})", Environment.Is64BitProcess ? "x64" : "x86");
             _lblBottomVersion.UseMnemonic = false;
             _lblBottomVersion.Font = new Font("Segoe UI", 8.2f, FontStyle.Regular);
             _lblBottomVersion.ForeColor = ThemePalette.TextSecondary;
@@ -244,8 +193,6 @@ namespace PCOptimizer.UI.Forms
 
             // Views
             Control settingsView = new SettingsControl(_logger, updateService);
-            Control licenseView = new LicenseControl(licenseService, _logger);
-            Control accountView = new AccountControl(accountService, entitlementService, _logger, RefreshEditionStatus);
             Control toolsView = new SystemToolsForm(systemToolsService, _logger);
             Control diskView = new DiskAnalyzerForm(diskAnalyzerService, diskMonitorService, _logger);
             Control startupView = new StartupManagerForm(startupManagerService, _logger);
@@ -253,8 +200,6 @@ namespace PCOptimizer.UI.Forms
             Control healthCheckView = new HealthCheckForm(healthCheckService, _logger);
 
             SidebarButton btnSettings = AddNavItem(AppIconKind.Settings, "Settings", settingsView);
-            _btnLicense = AddNavItem(AppIconKind.License, "License", licenseView);
-            SidebarButton btnAccount = AddNavItem(AppIconKind.ShieldCheck, "Account", accountView);
             SidebarButton btnTools = AddNavItem(AppIconKind.Tools, "System Tools", toolsView);
             SidebarButton btnDisk = AddNavItem(AppIconKind.Disk, "Disk Analyzer", diskView);
             SidebarButton btnStartup = AddNavItem(AppIconKind.Startup, "Startup Manager", startupView);
@@ -263,10 +208,7 @@ namespace PCOptimizer.UI.Forms
             SidebarButton btnHealthCheck = AddNavItem(AppIconKind.ShieldCheck, "PC Health Check", healthCheckView);
             SidebarButton btnDashboard = AddNavItem(AppIconKind.Dashboard, "Dashboard", _dashboardView);
 
-            _sidebar.Controls.Add(promoWrapper);
             _sidebar.Controls.Add(btnSettings);
-            _sidebar.Controls.Add(_btnLicense);
-            _sidebar.Controls.Add(btnAccount);
             _sidebar.Controls.Add(btnTools);
             _sidebar.Controls.Add(btnDisk);
             _sidebar.Controls.Add(btnStartup);
@@ -277,11 +219,6 @@ namespace PCOptimizer.UI.Forms
             _sidebar.Controls.Add(brandHeader);
 
             ActivateNavItem(btnDashboard);
-        }
-
-        public void RefreshEditionStatus()
-        {
-            _lblBottomVersion.Text = string.Format("PC Optimizer v0.1.0 ({0}) • {1}", Environment.Is64BitProcess ? "x64" : "x86", _entitlementService.GetEffectiveEditionLabel());
         }
 
         public void NavigateToModule(string moduleName)
@@ -356,7 +293,6 @@ namespace PCOptimizer.UI.Forms
             _picLogo.Visible = !_isSidebarCollapsed;
             _lblBrand.Visible = !_isSidebarCollapsed;
             _lblTagline.Visible = !_isSidebarCollapsed;
-            _proPromoCard.Visible = !_isSidebarCollapsed;
 
             for (int i = 0; i < _navButtons.Count; i++)
             {

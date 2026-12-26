@@ -11,6 +11,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%207%20SP1%20--%2011-1677F8?style=flat-square)](Documentation/INSTALLATION.md)
 [![Framework](https://img.shields.io/badge/.NET%20Framework-4.8-55A9FF?style=flat-square)](README.md#build-from-source)
 [![Architecture](https://img.shields.io/badge/Arch-x86%20%7C%20x64-172033?style=flat-square)](README.md#build-from-source)
+[![License: MIT](https://img.shields.io/badge/License-MIT-16A36A?style=flat-square)](LICENSE)
 [![CI](https://github.com/nkdhawan76/pc-optimizer/actions/workflows/build.yml/badge.svg)](https://github.com/nkdhawan76/pc-optimizer/actions/workflows/build.yml)
 
 [Features](#feature-showcase) • [Screenshots](#product-screenshots) • [Installation](#installation) • [Build from Source](#build-from-source) • [Architecture](#architecture-overview) • [Documentation](#documentation)
@@ -23,8 +24,9 @@
 
 **PC Optimizer** is developed by **DevSparks India** using **C#**, **Windows Forms**, and **.NET Framework 4.8**, targeting both **32-bit (x86)** and **64-bit (x64)** Windows installations.
 
-It is built around a safety-first, local-first philosophy:
-- **Offline-first**: Core monitoring, health checks, and cleanup work without an internet connection or cloud account.
+It is built around a safety-first, local-first, open-source philosophy:
+- **100% Free & Open Source**: Licensed under the [MIT License](LICENSE) with no paid tiers, no license keys, and no accounts.
+- **Offline-first**: Core monitoring, health checks, and cleanup work without an internet connection.
 - **No silent destructive actions**: Cleanup uses a strict scan-first, preview-before-delete workflow with protected-path exclusions.
 - **Least-privilege execution**: Runs as a standard user (`asInvoker`) by default.
 
@@ -57,9 +59,8 @@ It is built around a safety-first, local-first philosophy:
 - **Smart Junk Cleaner**: Scans User Temp, Windows Temp, Thumbnail Cache, DirectX Shader Cache, Edge/Chrome `Cache_Data`, Crash Dumps, and Recycle Bin with `ProtectedPathGuard` exclusions for personal folders and browser credentials.
 - **Cleanup Summary & Logging**: Tracks actual deleted/skipped counts and recovered bytes locally in `%LocalAppData%\PCOptimizer`.
 
-### Trusted Distribution & Licensing
+### Trusted Distribution
 - **Software Update Center**: User-initiated GitHub Releases check over TLS 1.2 with SHA-256 and Authenticode (`WinVerifyTrust`) verification.
-- **Device Licensing**: Optional Pro activation with Windows DPAPI-protected installation Device ID and entitlement caching, backed by a separate Node.js + TypeScript + MongoDB API.
 
 ---
 
@@ -73,7 +74,6 @@ It is built around a safety-first, local-first philosophy:
 | **PC Health Check** | **Implemented** | Non-destructive scan with transparent 0–100 scoring |
 | **Junk Cleaner** | **Implemented** | Scan, preview, protected-path guard, locked-file skipping, Recycle Bin |
 | **Software Update Center** | **Implemented** | GitHub Releases HTTPS check, SHA-256 + Authenticode verification |
-| **License & Activation** | **Implemented** | DPAPI local storage + separate Node.js/TypeScript/MongoDB backend |
 | **RAM Manager** | **Planned** | Phase 3 — process memory inspection and history |
 | **Startup Manager** | **Planned** | Phase 3/4 — Run/RunOnce/Startup folder discovery & toggle |
 | **Disk Analyzer** | **Planned** | Phase 4 — folder sizes, large/duplicate/empty files |
@@ -100,7 +100,6 @@ Once installers are published on [GitHub Releases](https://github.com/nkdhawan76
 - Windows with **.NET Framework 4.8** and **MSBuild 4.8+** (or Visual Studio)
 - **Git**
 - **Inno Setup 6** (`ISCC.exe`, optional — required only to compile `.iss` installer scripts)
-- **Node.js 20+** and **MongoDB** (optional — required only for the separate `backend/licensing-api` server)
 
 ### 1. Clone the Repository
 
@@ -152,17 +151,15 @@ PC Optimizer isolates WinForms UI from domain logic and Windows API integrations
 flowchart LR
     UI["PCOptimizer.UI (WinForms)"] --> Core["PCOptimizer.Core (Models & Interfaces)"]
     UI --> Sys["PCOptimizer.System (Win32 / Registry / IO)"]
-    UI --> Infra["PCOptimizer.Infrastructure (Logging / DPAPI / Updates)"]
+    UI --> Infra["PCOptimizer.Infrastructure (Logging / Updates / Security)"]
     Sys --> Core
     Infra --> Core
-    Infra -.->|"HTTPS (Optional Pro)"| API["backend/licensing-api (Node.js / TS / MongoDB)"]
 ```
 
 - **`PCOptimizer.UI`**: Light-theme WinForms shell, custom GDI+ charts/gauges/vector icons, and views.
 - **`PCOptimizer.Core`**: Domain models, service interfaces, `DashboardService`, `ProtectedPathGuard`, `ByteFormatter`, and `SemanticVersionComparer`.
-- **`PCOptimizer.System`**: Native Win32 interop (`GlobalMemoryStatusEx`, `GetSystemTimes`, `GetTickCount64`, `GetSystemPowerStatus`, `SHQueryRecycleBin`/`SHEmptyRecycleBin`), `JunkCleanerService`, and `HealthCheckService`.
-- **`PCOptimizer.Infrastructure`**: `FileAppLogger`, `CleanupHistoryStore`, `Sha256HashVerifier`, `AuthenticodeSignatureVerifier`, `GitHubReleaseUpdateService`, and DPAPI licensing storage.
-- **`backend/licensing-api`**: Standalone Node.js + TypeScript + MongoDB REST API (`scrypt` key hashing, rate limiting, replay protection).
+- **`PCOptimizer.System`**: Native Win32 interop (`GlobalMemoryStatusEx`, `GetSystemTimes`, `GetTickCount64`, `GetSystemPowerStatus`, `SHQueryRecycleBin`/`SHEmptyRecycleBin`), `JunkCleanerService`, `HealthCheckService`, `RamOptimizerService`, `StartupManagerService`, `DiskAnalyzerService`, and `SystemToolsService`.
+- **`PCOptimizer.Infrastructure`**: `FileAppLogger`, `CleanupHistoryStore`, `Sha256HashVerifier`, `AuthenticodeSignatureVerifier`, and `GitHubReleaseUpdateService`.
 
 ---
 
@@ -185,8 +182,11 @@ flowchart LR
 | [Documentation/DEVELOPMENT.md](Documentation/DEVELOPMENT.md) | Architectural rules and branch workflow |
 | [Documentation/TESTING.md](Documentation/TESTING.md) | Automated test suites and execution guide |
 | [Documentation/DISTRIBUTION.md](Documentation/DISTRIBUTION.md) | Authenticode signing, Inno Setup, and Update Center |
-| [Documentation/LICENSING.md](Documentation/LICENSING.md) | Free/Pro licensing, DPAPI device ID, and offline grace policy |
-| [docs/SECURITY.md](docs/SECURITY.md) | Least-privilege model and local-only logging |
+| [SECURITY.md](SECURITY.md) | Security policy and vulnerability reporting |
+| [PRIVACY.md](PRIVACY.md) | Local-only data handling and network transparency |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Runtime and asset notices |
+| [LICENSE](LICENSE) | MIT License |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 
 ---
@@ -203,5 +203,5 @@ Contributions follow the workflow in [CONTRIBUTING.md](CONTRIBUTING.md):
 ## Security
 
 - Never commit API keys, `.env` files, `.pfx` certificates, or private signing keys.
-- All user data, logs, and DPAPI-protected tokens remain local in `%LocalAppData%\PCOptimizer`.
-- See [docs/SECURITY.md](docs/SECURITY.md) for security principles and reporting guidelines.
+- All user data, logs, and cleanup history remain local in `%LocalAppData%\PCOptimizer`.
+- See [SECURITY.md](SECURITY.md) and [PRIVACY.md](PRIVACY.md) for security and privacy details.
