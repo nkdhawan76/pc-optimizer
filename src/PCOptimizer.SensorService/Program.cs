@@ -21,6 +21,7 @@ namespace PCOptimizer.SensorService
         protected override void OnStart(string[] args)
         {
             _provider = new LibreHardwareSensorProvider();
+            _provider.StartBackgroundRefresh();
             _server = new SensorPipeServer(_provider);
             _server.Start();
         }
@@ -61,6 +62,7 @@ namespace PCOptimizer.SensorService
                     provider,
                     PipeSecurityFactory.CreateCurrentUserTestPipeSecurity()))
                 {
+                    provider.StartBackgroundRefresh();
                     server.Start();
                     Console.WriteLine("PCOptimizer.SensorService running in console mode on pipe: " + SensorPipeServer.DefaultPipeName);
                     Console.WriteLine("Press Ctrl+C or Enter to stop.");

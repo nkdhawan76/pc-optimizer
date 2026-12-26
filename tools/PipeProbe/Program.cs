@@ -17,20 +17,21 @@ namespace PipeProbe
             CancellationToken ct = CancellationToken.None;
 
             bool pingOk = client.PingAsync(ct).Result;
-            Console.WriteLine("PING: " + (pingOk ? "OK" : "UNAVAILABLE (service not running, untrusted owner, or denied)"));
+            Console.WriteLine("PING: " + (pingOk ? "OK" : "UNAVAILABLE (" + (client.LastError ?? "unknown") + ")"));
 
             SensorServiceCapabilities caps = client.GetCapabilitiesAsync(ct).Result;
             Console.WriteLine(string.Format(
-                "GET_CAPABILITIES: ServiceRunning={0}, PawnIODetected={1}, StorageSmartAvailable={2}, Version={3}",
+                "GET_CAPABILITIES: ServiceRunning={0}, PawnIODetected={1}, StorageSmartAvailable={2}, Version={3}{4}",
                 caps.ServiceRunning,
                 caps.PawnIODetected,
                 caps.StorageSmartAvailable,
-                string.IsNullOrEmpty(caps.ServiceVersion) ? "N/A" : caps.ServiceVersion));
+                string.IsNullOrEmpty(caps.ServiceVersion) ? "N/A" : caps.ServiceVersion,
+                caps.ServiceRunning ? string.Empty : " (" + (client.LastError ?? "unknown") + ")"));
 
             HardwareSensorSnapshot snap = client.GetSnapshotAsync(ct).Result;
             if (snap == null)
             {
-                Console.WriteLine("GET_SNAPSHOT: N/A (no snapshot returned)");
+                Console.WriteLine("GET_SNAPSHOT: N/A (" + (client.LastError ?? "no snapshot returned") + ")");
                 return pingOk ? 1 : 0;
             }
 

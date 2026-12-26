@@ -92,9 +92,9 @@ namespace PCOptimizer.SensorService
                     {
                         break;
                     }
-                    catch
+                    catch (Exception ex)
                     {
-                        // Recover and wait for next client.
+                        ServiceEventLogger.LogError("Named pipe instance loop error.", ex);
                     }
                     finally
                     {
@@ -165,14 +165,27 @@ namespace PCOptimizer.SensorService
                 try
                 {
                     string requestLine = await ReadBoundedLineAsync(pipe, MaxRequestBytes, deadlineCts.Token).ConfigureAwait(false);
-                    responseJson = ProcessRequest(requestLine);
+                    Task<string> workTask = Task.Run(delegate { return ProcessRequest(requestLine); }, deadlineCts.Token);
+                    Task timeoutTask = Task.Delay(ConnectionDeadlineMs, deadlineCts.Token);
+                    Task completed = await Task.WhenAny(workTask, timeoutTask).ConfigureAwait(false);
+                    if (completed != workTask)
+                    {
+                        ServiceEventLogger.LogWarning("Sensor pipe request exceeded 3000 ms deadline.");
+                        responseJson = "{\"ok\":false,\"error\":\"TIMEOUT\"}\n";
+                    }
+                    else
+                    {
+                        responseJson = await workTask.ConfigureAwait(false);
+                    }
                 }
                 catch (OperationCanceledException)
                 {
+                    ServiceEventLogger.LogWarning("Sensor pipe client timed out before completing request.");
                     responseJson = "{\"ok\":false,\"error\":\"TIMEOUT\"}\n";
                 }
-                catch
+                catch (Exception ex)
                 {
+                    ServiceEventLogger.LogWarning("Rejected invalid sensor pipe request: " + ex.Message);
                     responseJson = "{\"ok\":false,\"error\":\"INVALID_REQUEST\"}\n";
                 }
 
@@ -181,6 +194,10 @@ namespace PCOptimizer.SensorService
                     byte[] respBytes = Encoding.UTF8.GetBytes(responseJson);
                     await pipe.WriteAsync(respBytes, 0, respBytes.Length, deadlineCts.Token).ConfigureAwait(false);
                     await pipe.FlushAsync(deadlineCts.Token).ConfigureAwait(false);
+                    if (pipe.IsConnected)
+                    {
+                        pipe.WaitForPipeDrain();
+                    }
                 }
                 catch
                 {

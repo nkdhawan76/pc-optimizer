@@ -195,7 +195,10 @@ namespace PCOptimizer.Integration.Tests
                 if (!TestSensorPipeSecurityAndConcurrency(logger)) return 1;
                 Console.WriteLine("  [PASS] SensorPipeServer_HandlesUntrustedOversizedMalformedSlowAndConcurrentClients");
 
-                Console.WriteLine("Summary: 12 passed, 0 failed.");
+                if (!TestSlowProviderAndMeasuredSmart(logger)) return 1;
+                Console.WriteLine("  [PASS] SensorPipeServer_SlowProviderTimesOutCleanlyAndSmartIsMeasured");
+
+                Console.WriteLine("Summary: 13 passed, 0 failed.");
                 return 0;
             }
             finally
@@ -375,6 +378,61 @@ namespace PCOptimizer.Integration.Tests
                 dev.Sensors.Add(new SensorReading { Name = "CPU Core #1", SensorType = "Load", Value = 42f, FormattedValue = "42" });
                 s.Devices.Add(dev);
                 return s;
+            }
+
+            public void Dispose() { }
+        }
+
+        private static bool TestSlowProviderAndMeasuredSmart(FileAppLogger logger)
+        {
+            if (LibreHardwareSensorProvider.HasMeasuredSmartData(new StorageSmartHealth { DriveName = "EmptyDrive" }))
+            {
+                Console.WriteLine("  [FAIL] Empty StorageSmartHealth reported measured SMART data.");
+                return false;
+            }
+            if (!LibreHardwareSensorProvider.HasMeasuredSmartData(new StorageSmartHealth { DriveName = "RealDrive", TemperatureCelsius = 31f }))
+            {
+                Console.WriteLine("  [FAIL] Valid StorageSmartHealth with temperature was not detected.");
+                return false;
+            }
+
+            string pipeName = "PCOptimizer.SlowPipe." + Guid.NewGuid().ToString("N");
+            SlowSnapshotProvider slowProvider = new SlowSnapshotProvider();
+            using (SensorPipeServer server = new SensorPipeServer(pipeName, slowProvider, PipeSecurityFactory.CreateCurrentUserTestPipeSecurity()))
+            {
+                server.Start();
+                NamedPipeSensorClient client = new NamedPipeSensorClient(pipeName, logger, delegate { return true; });
+                NamedPipeSensorClient pingClient = new NamedPipeSensorClient(pipeName, logger, delegate { return true; });
+
+                var slowTask = client.GetSnapshotAsync(global::System.Threading.CancellationToken.None);
+                bool pingOk = pingClient.PingAsync(global::System.Threading.CancellationToken.None).Result;
+                HardwareSensorSnapshot snap = slowTask.Result;
+
+                if (!pingOk)
+                {
+                    Console.WriteLine("  [FAIL] Concurrent PING was blocked by slow provider.");
+                    return false;
+                }
+                if (snap != null || string.IsNullOrEmpty(client.LastError))
+                {
+                    Console.WriteLine("  [FAIL] Slow provider should have timed out cleanly with LastError set.");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private sealed class SlowSnapshotProvider : ISensorSnapshotProvider
+        {
+            public SensorServiceCapabilities GetCapabilities()
+            {
+                return new SensorServiceCapabilities { ServiceRunning = true, PawnIODetected = false, StorageSmartAvailable = false, ServiceVersion = "0.1.0" };
+            }
+
+            public HardwareSensorSnapshot GetSnapshot()
+            {
+                global::System.Threading.Thread.Sleep(3500);
+                return new HardwareSensorSnapshot { SampledAtUtc = DateTime.UtcNow, FromService = true };
             }
 
             public void Dispose() { }

@@ -33,6 +33,8 @@ namespace PCOptimizer.Infrastructure.Sensors
         private readonly IAppLogger _logger;
         private readonly Func<NamedPipeClientStream, bool> _ownerValidator;
 
+        public string LastError { get; private set; }
+
         public NamedPipeSensorClient(IAppLogger logger)
             : this(DefaultPipeName, logger, null)
         {
@@ -87,6 +89,7 @@ namespace PCOptimizer.Infrastructure.Sensors
 
         private async Task<Dictionary<string, object>> SendCommandAsync(string command, CancellationToken cancellationToken)
         {
+            LastError = null;
             using (CancellationTokenSource deadlineCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
                 deadlineCts.CancelAfter(TotalDeadlineMs);
@@ -99,13 +102,22 @@ namespace PCOptimizer.Infrastructure.Sensors
                         PipeOptions.Asynchronous,
                         TokenImpersonationLevel.Identification))
                     {
-                        pipe.Connect(ConnectTimeoutMs);
+                        try
+                        {
+                            pipe.Connect(ConnectTimeoutMs);
+                        }
+                        catch (TimeoutException)
+                        {
+                            LastError = string.Format("Connect timeout ({0} ms) on pipe '{1}'.", ConnectTimeoutMs, _pipeName);
+                            return null;
+                        }
 
                         if (!_ownerValidator(pipe))
                         {
+                            LastError = "Rejected pipe: server owner SID is not SYSTEM or Administrators.";
                             if (_logger != null)
                             {
-                                _logger.Warning("Sensors", "Rejected sensor pipe: untrusted server owner SID.");
+                                _logger.Warning("Sensors", LastError);
                             }
                             return null;
                         }
@@ -127,9 +139,10 @@ namespace PCOptimizer.Infrastructure.Sensors
 
                                 if (ms.Length + read > MaxResponseBytes)
                                 {
+                                    LastError = string.Format("Response exceeded max size ({0} bytes).", MaxResponseBytes);
                                     if (_logger != null)
                                     {
-                                        _logger.Warning("Sensors", "Rejected oversized sensor service response (>256 KB).");
+                                        _logger.Warning("Sensors", LastError);
                                     }
                                     return null;
                                 }
@@ -144,34 +157,48 @@ namespace PCOptimizer.Infrastructure.Sensors
                             string json = Encoding.UTF8.GetString(ms.ToArray()).Trim();
                             if (string.IsNullOrEmpty(json))
                             {
+                                LastError = "Empty response from sensor service (EOF before newline).";
                                 return null;
                             }
 
-                            return ParseUntrustedJsonObject(json);
+                            Dictionary<string, object> parsed = ParseUntrustedJsonObject(json);
+                            if (parsed == null)
+                            {
+                                LastError = "Invalid or untrusted JSON response from sensor service.";
+                                return null;
+                            }
+
+                            if (!GetBool(parsed, "ok"))
+                            {
+                                string srvErr = GetString(parsed, "error");
+                                LastError = "Server returned error: " + (string.IsNullOrEmpty(srvErr) ? "UNKNOWN" : srvErr);
+                            }
+
+                            return parsed;
                         }
                     }
                 }
-                catch (TimeoutException)
-                {
-                    return null;
-                }
                 catch (OperationCanceledException)
                 {
+                    LastError = string.Format("Client deadline exceeded ({0} ms) for command {1}.", TotalDeadlineMs, command);
                     return null;
                 }
-                catch (IOException)
+                catch (IOException ex)
                 {
+                    LastError = "Pipe IOException: " + ex.Message;
                     return null;
                 }
-                catch (UnauthorizedAccessException)
+                catch (UnauthorizedAccessException ex)
                 {
+                    LastError = "Pipe UnauthorizedAccessException: " + ex.Message;
                     return null;
                 }
                 catch (Exception ex)
                 {
+                    LastError = ex.GetType().Name + ": " + ex.Message;
                     if (_logger != null)
                     {
-                        _logger.Warning("Sensors", "Sensor pipe client error: " + ex.Message);
+                        _logger.Warning("Sensors", "Sensor pipe client error: " + LastError);
                     }
                     return null;
                 }

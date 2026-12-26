@@ -47,6 +47,33 @@ namespace PCOptimizer.SensorService
         private bool _opened;
         private DateTime _lastSampleUtc = DateTime.MinValue;
         private HardwareSensorSnapshot _cached;
+        private int _refreshInFlight;
+
+        public void StartBackgroundRefresh()
+        {
+            if (Interlocked.CompareExchange(ref _refreshInFlight, 1, 0) != 0)
+            {
+                return;
+            }
+
+            Thread bg = new Thread(delegate()
+            {
+                try
+                {
+                    SampleAndCache();
+                }
+                catch (Exception ex)
+                {
+                    ServiceEventLogger.LogError("Background hardware sensor scan failed.", ex);
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _refreshInFlight, 0);
+                }
+            });
+            bg.IsBackground = true;
+            bg.Start();
+        }
 
         public SensorServiceCapabilities GetCapabilities()
         {
@@ -61,6 +88,28 @@ namespace PCOptimizer.SensorService
         }
 
         public HardwareSensorSnapshot GetSnapshot()
+        {
+            HardwareSensorSnapshot current = _cached;
+            if (current != null)
+            {
+                if ((DateTime.UtcNow - _lastSampleUtc).TotalMilliseconds >= CacheTtlMs)
+                {
+                    StartBackgroundRefresh();
+                }
+                return current;
+            }
+
+            StartBackgroundRefresh();
+            return new HardwareSensorSnapshot
+            {
+                SampledAtUtc = DateTime.UtcNow,
+                FromService = true,
+                PawnIODetected = false,
+                StorageSmartAvailable = false
+            };
+        }
+
+        private HardwareSensorSnapshot SampleAndCache()
         {
             lock (_sync)
             {
@@ -91,7 +140,6 @@ namespace PCOptimizer.SensorService
 
                     if (hw.HardwareType == HardwareType.Cpu)
                     {
-                        // If any CPU temperature or clock is non-null, PawnIO/MSR access is active.
                         foreach (ISensor s in hw.Sensors)
                         {
                             if ((s.SensorType == SensorType.Temperature || s.SensorType == SensorType.Clock) && s.Value.HasValue)
@@ -110,8 +158,11 @@ namespace PCOptimizer.SensorService
 
                     if (hw.HardwareType == HardwareType.Storage)
                     {
-                        storageSmartAvailable = true;
                         dev.SmartHealth = ExtractSmartHealth(hw, dev.Sensors);
+                        if (HasMeasuredSmartData(dev.SmartHealth))
+                        {
+                            storageSmartAvailable = true;
+                        }
                     }
 
                     snap.Devices.Add(dev);
@@ -123,6 +174,19 @@ namespace PCOptimizer.SensorService
                 _lastSampleUtc = DateTime.UtcNow;
                 return snap;
             }
+        }
+
+        public static bool HasMeasuredSmartData(StorageSmartHealth smart)
+        {
+            if (smart == null) return false;
+            return smart.TemperatureCelsius.HasValue ||
+                   smart.RemainingLifePercent.HasValue ||
+                   smart.PowerOnHours.HasValue ||
+                   smart.PowerCycleCount.HasValue ||
+                   smart.ReallocatedSectorsCount.HasValue ||
+                   smart.ReportedUncorrectableErrors.HasValue ||
+                   smart.CurrentPendingSectorCount.HasValue ||
+                   smart.OfflineUncorrectableCount.HasValue;
         }
 
         private void EnsureOpened()
