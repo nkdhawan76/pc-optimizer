@@ -21,6 +21,7 @@ x86/
 # NuGet
 packages/
 *.nupkg
+tools/SensorSpike/output/
 
 # Node.js / TypeScript backend
 node_modules/
