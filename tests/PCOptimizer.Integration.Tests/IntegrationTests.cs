@@ -5,7 +5,9 @@ using PCOptimizer.Core.Services;
 using PCOptimizer.Infrastructure.Logging;
 using PCOptimizer.Infrastructure.Reports;
 using PCOptimizer.Infrastructure.Security;
+using PCOptimizer.Infrastructure.Sensors;
 using PCOptimizer.Infrastructure.Updates;
+using PCOptimizer.SensorService;
 using PCOptimizer.System.Cleanup;
 using PCOptimizer.System.Diagnostics;
 using PCOptimizer.System.Memory;
@@ -187,7 +189,13 @@ namespace PCOptimizer.Integration.Tests
                 }
                 Console.WriteLine("  [PASS] SystemToolsService_ListsAppsAndNetworkAdapters");
 
-                Console.WriteLine("Summary: 10 passed, 0 failed.");
+                if (!TestPipeSecurityAcl()) return 1;
+                Console.WriteLine("  [PASS] PipeSecurityFactory_EnforcesStrictAclWithoutCreateNewInstance");
+
+                if (!TestSensorPipeSecurityAndConcurrency(logger)) return 1;
+                Console.WriteLine("  [PASS] SensorPipeServer_HandlesUntrustedOversizedMalformedSlowAndConcurrentClients");
+
+                Console.WriteLine("Summary: 12 passed, 0 failed.");
                 return 0;
             }
             finally
@@ -204,6 +212,172 @@ namespace PCOptimizer.Integration.Tests
                     // Best-effort cleanup of temp test directory.
                 }
             }
+        }
+
+        private static bool TestPipeSecurityAcl()
+        {
+            global::System.IO.Pipes.PipeSecurity sec = PipeSecurityFactory.CreateStrictPipeSecurity();
+            global::System.Security.AccessControl.AuthorizationRuleCollection rules =
+                sec.GetAccessRules(true, true, typeof(global::System.Security.Principal.SecurityIdentifier));
+
+            var interactiveSid = new global::System.Security.Principal.SecurityIdentifier(global::System.Security.Principal.WellKnownSidType.InteractiveSid, null);
+            var networkSid = new global::System.Security.Principal.SecurityIdentifier(global::System.Security.Principal.WellKnownSidType.NetworkSid, null);
+            var anonymousSid = new global::System.Security.Principal.SecurityIdentifier(global::System.Security.Principal.WellKnownSidType.AnonymousSid, null);
+
+            bool sawInteractiveAllow = false;
+            bool sawNetworkDeny = false;
+            bool sawAnonDeny = false;
+
+            foreach (global::System.IO.Pipes.PipeAccessRule rule in rules)
+            {
+                if (rule.IdentityReference.Equals(interactiveSid) && rule.AccessControlType == global::System.Security.AccessControl.AccessControlType.Allow)
+                {
+                    sawInteractiveAllow = true;
+                    if ((rule.PipeAccessRights & global::System.IO.Pipes.PipeAccessRights.CreateNewInstance) != 0)
+                    {
+                        Console.WriteLine("  [FAIL] INTERACTIVE must NOT have CreateNewInstance.");
+                        return false;
+                    }
+                }
+                if (rule.IdentityReference.Equals(networkSid) && rule.AccessControlType == global::System.Security.AccessControl.AccessControlType.Deny)
+                {
+                    sawNetworkDeny = true;
+                }
+                if (rule.IdentityReference.Equals(anonymousSid) && rule.AccessControlType == global::System.Security.AccessControl.AccessControlType.Deny)
+                {
+                    sawAnonDeny = true;
+                }
+            }
+
+            if (!sawInteractiveAllow || !sawNetworkDeny || !sawAnonDeny)
+            {
+                Console.WriteLine("  [FAIL] Missing expected INTERACTIVE Allow or NETWORK/ANONYMOUS Deny rules.");
+                return false;
+            }
+            return true;
+        }
+
+        private static bool TestSensorPipeSecurityAndConcurrency(FileAppLogger logger)
+        {
+            if (NamedPipeSensorClient.ParseUntrustedJsonObject("{\"__type\":\"System.Diagnostics.Process\",\"ok\":true}") != null)
+            {
+                Console.WriteLine("  [FAIL] Client accepted __type metadata.");
+                return false;
+            }
+
+            string pipeName = "PCOptimizer.TestPipe." + Guid.NewGuid().ToString("N");
+            StubSnapshotProvider provider = new StubSnapshotProvider();
+            using (SensorPipeServer server = new SensorPipeServer(pipeName, provider, PipeSecurityFactory.CreateCurrentUserTestPipeSecurity()))
+            {
+                server.Start();
+
+                // 1. Default owner validator must reject a pipe owned by a non-SYSTEM/non-Admin user
+                NamedPipeSensorClient strictClient = new NamedPipeSensorClient(pipeName, logger, null);
+                // Note: if test process itself is not elevated, DefaultVerifyTrustedOwner rejects it.
+                bool isAdmin;
+                using (var id = global::System.Security.Principal.WindowsIdentity.GetCurrent())
+                {
+                    isAdmin = new global::System.Security.Principal.WindowsPrincipal(id)
+                        .IsInRole(global::System.Security.Principal.WindowsBuiltInRole.Administrator);
+                }
+                if (!isAdmin && strictClient.PingAsync(global::System.Threading.CancellationToken.None).Result)
+                {
+                    Console.WriteLine("  [FAIL] Strict client accepted non-admin pipe owner.");
+                    return false;
+                }
+
+                // 2. Valid round-trip with test owner validator
+                NamedPipeSensorClient testClient = new NamedPipeSensorClient(pipeName, logger, delegate { return true; });
+                HardwareSensorSnapshot snap = testClient.GetSnapshotAsync(global::System.Threading.CancellationToken.None).Result;
+                if (snap == null || snap.Devices.Count != 1 || snap.Devices[0].Sensors[0].FormattedValue != "42")
+                {
+                    Console.WriteLine("  [FAIL] Valid snapshot round-trip failed.");
+                    return false;
+                }
+
+                // 3. Oversized (>256 bytes) & malformed & unknown commands
+                string oversizedResp = SendRawPipeLine(pipeName, new string('A', 300) + "\n");
+                if (oversizedResp == null || oversizedResp.IndexOf("INVALID_REQUEST", StringComparison.Ordinal) < 0)
+                {
+                    Console.WriteLine("  [FAIL] Oversized request was not rejected cleanly.");
+                    return false;
+                }
+
+                string malformedResp = SendRawPipeLine(pipeName, "{bad json\n");
+                if (malformedResp == null || malformedResp.IndexOf("INVALID_REQUEST", StringComparison.Ordinal) < 0)
+                {
+                    Console.WriteLine("  [FAIL] Malformed JSON was not rejected cleanly.");
+                    return false;
+                }
+
+                string unknownCmdResp = SendRawPipeLine(pipeName, "{\"cmd\":\"RUN_SHELL\"}\n");
+                if (unknownCmdResp == null || unknownCmdResp.IndexOf("INVALID_REQUEST", StringComparison.Ordinal) < 0)
+                {
+                    Console.WriteLine("  [FAIL] Unknown command was not rejected cleanly.");
+                    return false;
+                }
+
+                // 4. Slow client stalling in slot 1 while 3 concurrent clients succeed immediately
+                using (var slowClient = new global::System.IO.Pipes.NamedPipeClientStream(".", pipeName, global::System.IO.Pipes.PipeDirection.InOut, global::System.IO.Pipes.PipeOptions.Asynchronous, global::System.Security.Principal.TokenImpersonationLevel.Identification))
+                {
+                    slowClient.Connect(1000);
+                    byte[] partial = global::System.Text.Encoding.UTF8.GetBytes("{");
+                    slowClient.Write(partial, 0, partial.Length);
+                    slowClient.Flush();
+
+                    var t1 = testClient.GetSnapshotAsync(global::System.Threading.CancellationToken.None);
+                    var t2 = testClient.GetSnapshotAsync(global::System.Threading.CancellationToken.None);
+                    var t3 = testClient.GetSnapshotAsync(global::System.Threading.CancellationToken.None);
+                    global::System.Threading.Tasks.Task.WaitAll(t1, t2, t3);
+                    if (t1.Result == null || t2.Result == null || t3.Result == null)
+                    {
+                        Console.WriteLine("  [FAIL] Concurrent clients were blocked by slow client.");
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static string SendRawPipeLine(string pipeName, string line)
+        {
+            using (var client = new global::System.IO.Pipes.NamedPipeClientStream(".", pipeName, global::System.IO.Pipes.PipeDirection.InOut, global::System.IO.Pipes.PipeOptions.None, global::System.Security.Principal.TokenImpersonationLevel.Identification))
+            {
+                client.Connect(1000);
+                byte[] bytes = global::System.Text.Encoding.UTF8.GetBytes(line);
+                client.Write(bytes, 0, bytes.Length);
+                client.Flush();
+                using (var reader = new StreamReader(client, global::System.Text.Encoding.UTF8))
+                {
+                    return reader.ReadLine();
+                }
+            }
+        }
+
+        private sealed class StubSnapshotProvider : ISensorSnapshotProvider
+        {
+            public SensorServiceCapabilities GetCapabilities()
+            {
+                return new SensorServiceCapabilities { ServiceRunning = true, PawnIODetected = false, StorageSmartAvailable = true, ServiceVersion = "0.1.0" };
+            }
+
+            public HardwareSensorSnapshot GetSnapshot()
+            {
+                HardwareSensorSnapshot s = new HardwareSensorSnapshot
+                {
+                    SampledAtUtc = DateTime.UtcNow,
+                    FromService = true,
+                    PawnIODetected = false,
+                    StorageSmartAvailable = true
+                };
+                HardwareDeviceReading dev = new HardwareDeviceReading { Name = "Test CPU", HardwareType = "Cpu" };
+                dev.Sensors.Add(new SensorReading { Name = "CPU Core #1", SensorType = "Load", Value = 42f, FormattedValue = "42" });
+                s.Devices.Add(dev);
+                return s;
+            }
+
+            public void Dispose() { }
         }
     }
 }

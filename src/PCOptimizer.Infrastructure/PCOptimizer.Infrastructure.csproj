@@ -69,6 +69,7 @@
     <Compile Include="Reports\CleanupHistoryStore.cs" />
     <Compile Include="Security\AuthenticodeSignatureVerifier.cs" />
     <Compile Include="Security\Sha256HashVerifier.cs" />
+    <Compile Include="Sensors\NamedPipeSensorClient.cs" />
     <Compile Include="Updates\GitHubReleaseUpdateService.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

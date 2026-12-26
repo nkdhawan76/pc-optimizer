@@ -63,6 +63,10 @@
       <Project>{A1B2C3D4-1002-4000-8000-000000000002}</Project>
       <Name>PCOptimizer.System</Name>
     </ProjectReference>
+    <ProjectReference Include="..\..\src\PCOptimizer.SensorService\PCOptimizer.SensorService.csproj">
+      <Project>{A1B2C3D4-1006-4000-8000-000000000006}</Project>
+      <Name>PCOptimizer.SensorService</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="IntegrationTests.cs" />
