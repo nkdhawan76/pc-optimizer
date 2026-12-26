@@ -95,11 +95,40 @@ Only three fixed read-only commands are accepted:
 
 - **Without PawnIO:** Service still exposes `Storage` temperatures, life %, and SMART attributes (via `LocalSystem`), plus `GPU`, `Memory`, and `CPU Load`. `CPU` temperatures/clocks/power and `Motherboard` Super I/O sensors report `N/A`.
 - **Without Service (or Stopped):** The `asInvoker` UI times out in `<= 500 ms` and falls back to standard-user monitoring; unavailable sensors display `N/A`. No UAC prompts and no scare popups.
-- **On Uninstall:** Uninstaller stops (`sc stop`) and deletes (`sc delete`) the service before removing `Service\` binaries, leaving no orphaned SCM registration.
+- **On Uninstall:** Uninstaller stops (`Stop-Service`) and deletes (`sc.exe delete`) the service before removing `Service\` binaries, leaving no orphaned SCM registration.
 
 ---
 
-## 8. Local Threats & Mitigations
+## 8. Manual Install, Verification & Removal Commands (Administrator PowerShell 5.1)
+
+Use `New-Service` (rather than `sc.exe create`) so the quoted `BinaryPathName` is preserved reliably in Windows PowerShell 5.1:
+
+```powershell
+# 1. Copy x64 service binaries to mandatory %ProgramFiles% location
+$svcDir = "$env:ProgramFiles\PC Optimizer\Service"
+New-Item -ItemType Directory -Force -Path $svcDir | Out-Null
+Copy-Item "src\PCOptimizer.SensorService\bin\x64\Release\*" $svcDir -Recurse -Force
+
+# 2. Register and start the service (quoted BinaryPathName, LocalSystem)
+New-Service -Name PCOptimizerSensorService `
+  -BinaryPathName "`"$svcDir\PCOptimizer.SensorService.exe`"" `
+  -DisplayName "PC Optimizer Sensor Service" `
+  -StartupType Automatic
+Start-Service PCOptimizerSensorService
+
+# 3. Verify BINARY_PATH_NAME is quoted, account is LocalSystem, and state is RUNNING
+sc.exe qc PCOptimizerSensorService
+sc.exe query PCOptimizerSensorService
+
+# 4. Stop and remove the service
+Stop-Service PCOptimizerSensorService
+sc.exe delete PCOptimizerSensorService
+Remove-Item -Recurse -Force "$env:ProgramFiles\PC Optimizer\Service"
+```
+
+---
+
+## 9. Local Threats & Mitigations
 
 | Threat (Standard User / Local Malware) | Mitigation |
 | --- | --- |
